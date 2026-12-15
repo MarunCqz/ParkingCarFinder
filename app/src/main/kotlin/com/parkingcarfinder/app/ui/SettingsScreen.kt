@@ -364,7 +364,7 @@ fun SettingsScreen(
         }
         item {
             Text(
-                text = "泊记 · 精简演示版 0.5.0\n第一张照片即可离线识别并保存，第二、三步可按需补充或直接跳过。",
+                text = "泊记 · Beta 1 测试版\n第一张照片即可离线识别并保存，第二、三步可按需补充或直接跳过。",
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
