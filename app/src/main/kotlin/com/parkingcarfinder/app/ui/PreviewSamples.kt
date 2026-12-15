@@ -6,6 +6,7 @@ import com.parkingcarfinder.app.ParkingUiState
 import com.parkingcarfinder.app.data.ParkingRecord
 import com.parkingcarfinder.app.data.ParkingRules
 import com.parkingcarfinder.app.data.ParkingStatus
+import java.io.File
 
 private fun previewNow() = 1_800_000_000_000L
 
@@ -39,6 +40,7 @@ fun HomePreview() {
             state = previewState(),
             onOpenRecord = {},
             onNewRecord = {},
+            onQuickCapture = {},
             onMarkFound = {},
             onLoadDemo = {},
         )
@@ -56,6 +58,34 @@ fun RecordFormPreview() {
             onCreate = { _, _ -> },
             onUpdate = { _, _ -> },
             onSaved = {},
+        )
+    }
+}
+
+@Preview(name = "引导相机", widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+fun GuidedCapturePreview() {
+    ParkingTheme {
+        GuidedCaptureScreen(
+            workspace = File("/tmp/parking-preview"),
+            maxNewPhotos = 3,
+            onCancel = {},
+            onComplete = {},
+        )
+    }
+}
+
+@Preview(name = "首页空状态", widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+fun EmptyHomePreview() {
+    ParkingTheme {
+        HomeScreen(
+            state = ParkingUiState(loading = false, now = previewNow()),
+            onOpenRecord = {},
+            onNewRecord = {},
+            onQuickCapture = {},
+            onMarkFound = {},
+            onLoadDemo = {},
         )
     }
 }

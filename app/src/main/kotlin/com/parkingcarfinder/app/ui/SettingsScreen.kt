@@ -367,7 +367,7 @@ fun SettingsScreen(
         }
         item {
             Text(
-                text = "泊记 · 最小演示版 0.1.0\n离线记录流程可供体验，真实车载蓝牙提醒尚待真机验证。",
+                text = "泊记 · 最小演示版 0.2.0\n三阶段引导拍摄已加入，真实车载蓝牙提醒尚待真机验证。",
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),

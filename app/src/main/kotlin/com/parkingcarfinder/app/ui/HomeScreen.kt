@@ -54,6 +54,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onOpenRecord: (String) -> Unit,
     onNewRecord: () -> Unit,
+    onQuickCapture: () -> Unit,
     onMarkFound: (String) -> Unit,
     onLoadDemo: () -> Unit,
 ) {
@@ -123,15 +124,17 @@ fun HomeScreen(
         if (current == null) {
             NoCurrentRecord(
                 onNewRecord = onNewRecord,
+                onQuickCapture = onQuickCapture,
                 onLoadDemo = onLoadDemo,
             )
         } else {
-            SectionLabel(text = "当前车位", trailing = "点击照片可放大")
+            SectionLabel(text = "当前车位", trailing = "点击照片直接拍摄")
             Spacer(Modifier.height(12.dp))
             CurrentParkingCard(
                 record = current,
                 now = state.now,
                 onClick = { onOpenRecord(current.id) },
+                onQuickCapture = onQuickCapture,
                 onMarkFound = { onMarkFound(current.id) },
                 onNewRecord = onNewRecord,
             )
@@ -145,6 +148,7 @@ fun HomeScreen(
 @Composable
 private fun NoCurrentRecord(
     onNewRecord: () -> Unit,
+    onQuickCapture: () -> Unit,
     onLoadDemo: () -> Unit,
 ) {
     Card(
@@ -152,11 +156,24 @@ private fun NoCurrentRecord(
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = CardWhite),
     ) {
-        EmptyState(
-            icon = Icons.Rounded.DirectionsCar,
-            title = "还没有当前车位",
-            body = "先拍下车位号、区域标识或电梯入口，回来时一眼就能找到。",
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onQuickCapture)
+                .padding(bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            EmptyState(
+                icon = Icons.Rounded.DirectionsCar,
+                title = "还没有当前车位",
+                body = "点这里拍下第一张车位序号，再跟随提示补充分区和方向。",
+            )
+            StatusPill(
+                text = "点击主卡片直接开始引导拍摄",
+                background = SignalYellow,
+                icon = Icons.Rounded.PhotoCamera,
+            )
+        }
         Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 22.dp)) {
             Button(
                 onClick = onNewRecord,
@@ -185,11 +202,12 @@ private fun CurrentParkingCard(
     record: ParkingRecord,
     now: Long,
     onClick: () -> Unit,
+    onQuickCapture: () -> Unit,
     onMarkFound: () -> Unit,
     onNewRecord: () -> Unit,
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(30.dp),
         colors = CardDefaults.cardColors(containerColor = CardWhite),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
@@ -200,7 +218,8 @@ private fun CurrentParkingCard(
                 .fillMaxWidth()
                 .height(238.dp)
                 .padding(8.dp)
-                .clip(RoundedCornerShape(24.dp)),
+                .clip(RoundedCornerShape(24.dp))
+                .clickable(onClick = onQuickCapture),
         ) {
             if (cover != null) {
                 StoredPhoto(
@@ -239,8 +258,19 @@ private fun CurrentParkingCard(
                     icon = Icons.Rounded.Schedule,
                 )
             }
+            StatusPill(
+                text = "点击拍一张新车位",
+                background = SignalYellow,
+                foreground = Ink,
+                icon = Icons.Rounded.AddAPhoto,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
+            )
         }
-        Column(modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 22.dp, top = 12.dp)) {
+        Column(
+            modifier = Modifier
+                .clickable(onClick = onClick)
+                .padding(start = 22.dp, end = 22.dp, bottom = 22.dp, top = 12.dp),
+        ) {
             Text(
                 text = record.title,
                 style = MaterialTheme.typography.headlineLarge,

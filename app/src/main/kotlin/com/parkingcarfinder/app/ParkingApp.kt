@@ -57,7 +57,10 @@ private enum class RootTab(val label: String, val icon: ImageVector) {
 private sealed interface Destination {
     data object Root : Destination
     data class Detail(val recordId: String) : Destination
-    data class Form(val recordId: String? = null) : Destination
+    data class Form(
+        val recordId: String? = null,
+        val startGuided: Boolean = false,
+    ) : Destination
     data class Photo(val recordId: String, val index: Int) : Destination
 }
 
@@ -140,6 +143,7 @@ fun ParkingApp(
                         modifier = Modifier.padding(padding),
                         onOpenRecord = { destination = Destination.Detail(it) },
                         onNewRecord = { destination = Destination.Form() },
+                        onQuickCapture = { destination = Destination.Form(startGuided = true) },
                         onMarkFound = { id ->
                             viewModel.markFound(id) { result ->
                                 result.onSuccess { rootMessage("已标记找到车，照片仍按原期限保留") }
@@ -186,6 +190,7 @@ fun ParkingApp(
             RecordFormScreen(
                 initial = initial,
                 saving = saving,
+                startGuided = form.startGuided,
                 onBack = {
                     destination = form.recordId?.let(Destination::Detail) ?: Destination.Root
                 },

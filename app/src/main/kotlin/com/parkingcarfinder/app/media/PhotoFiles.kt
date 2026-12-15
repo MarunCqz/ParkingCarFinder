@@ -19,9 +19,6 @@ object PhotoFiles {
         return directory
     }
 
-    fun createCameraTarget(workspace: File): File =
-        File(workspace, "camera_${UUID.randomUUID()}.jpg")
-
     fun importUri(context: Context, uri: Uri, workspace: File): File {
         val extension = when (context.contentResolver.getType(uri)?.lowercase()) {
             "image/png" -> "png"

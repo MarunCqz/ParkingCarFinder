@@ -31,4 +31,23 @@ class ParkingRulesTest {
         assertTrue(RecordDraft(floor = "B2").isValid)
         assertTrue(RecordDraft(photoPaths = listOf("/tmp/photo.jpg")).isValid)
     }
+
+    @Test
+    fun guidedCapture_firstStageIsMandatory_andLaterStagesCanBeSkipped() {
+        assertTrue(GuidedCaptureRules.isRequired(0))
+        assertFalse(GuidedCaptureRules.canSkip(0, capacity = 3))
+        assertTrue(GuidedCaptureRules.canSkip(1, capacity = 3))
+        assertTrue(GuidedCaptureRules.canSkip(2, capacity = 3))
+    }
+
+    @Test
+    fun guidedCapture_stopsAtPhotoCapacity() {
+        assertEquals(1, GuidedCaptureRules.capacity(0))
+        assertEquals(2, GuidedCaptureRules.capacity(2))
+        assertEquals(3, GuidedCaptureRules.capacity(10))
+        assertEquals(1, GuidedCaptureRules.nextStage(0, capacity = 3))
+        assertEquals(2, GuidedCaptureRules.nextStage(1, capacity = 3))
+        assertEquals(null, GuidedCaptureRules.nextStage(2, capacity = 3))
+        assertEquals(null, GuidedCaptureRules.nextStage(0, capacity = 1))
+    }
 }

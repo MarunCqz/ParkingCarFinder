@@ -1,6 +1,5 @@
 package com.parkingcarfinder.app.ui
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,7 +73,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import com.parkingcarfinder.app.data.ParkingRecord
 import com.parkingcarfinder.app.data.RecordDraft
 import com.parkingcarfinder.app.media.PhotoFiles
@@ -88,6 +86,7 @@ import java.io.File
 fun RecordFormScreen(
     initial: ParkingRecord?,
     saving: Boolean,
+    startGuided: Boolean = false,
     onBack: () -> Unit,
     onCreate: (RecordDraft, (Result<String>) -> Unit) -> Unit,
     onUpdate: (RecordDraft, (Result<String>) -> Unit) -> Unit,
@@ -101,10 +100,15 @@ fun RecordFormScreen(
     var coverPath by remember(initial?.id) {
         mutableStateOf(initial?.coverPhoto?.filePath ?: initialPaths.firstOrNull())
     }
-    var workspacePath by remember(initial?.id) { mutableStateOf<String?>(null) }
+    var workspacePath by remember(initial?.id) {
+        mutableStateOf(
+            if (startGuided) PhotoFiles.createDraftWorkspace(context).absolutePath else null,
+        )
+    }
     val latestWorkspace by rememberUpdatedState(workspacePath)
-    var cameraTargetPath by remember { mutableStateOf<String?>(null) }
     var importing by remember { mutableStateOf(false) }
+    var showGuidedCapture by remember(initial?.id) { mutableStateOf(startGuided) }
+    var entryCaptureFlow by remember(initial?.id) { mutableStateOf(startGuided) }
 
     var floor by rememberSaveable(initial?.id) { mutableStateOf(initial?.floor.orEmpty()) }
     var zone by rememberSaveable(initial?.id) { mutableStateOf(initial?.zone.orEmpty()) }
@@ -119,6 +123,15 @@ fun RecordFormScreen(
 
     fun showMessage(message: String) {
         scope.launch { snackbar.showSnackbar(message) }
+    }
+
+    fun openGuidedCapture() {
+        if (photoPaths.size >= 6) {
+            showMessage("每条记录最多 6 张照片")
+            return
+        }
+        ensureWorkspace()
+        showGuidedCapture = true
     }
 
     DisposableEffect(Unit) {
@@ -148,40 +161,6 @@ fun RecordFormScreen(
         }
     }
 
-    val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture(),
-    ) { success ->
-        val target = cameraTargetPath?.let(::File)
-        if (success && target != null && target.length() > 0L) {
-            photoPaths += target.absolutePath
-            if (coverPath == null) coverPath = target.absolutePath
-        } else {
-            target?.delete()
-        }
-        cameraTargetPath = null
-    }
-
-    fun launchCamera() {
-        if (photoPaths.size >= 6) {
-            showMessage("每条记录最多 6 张照片")
-            return
-        }
-        runCatching {
-            val target = PhotoFiles.createCameraTarget(ensureWorkspace())
-            cameraTargetPath = target.absolutePath
-            val uri: Uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                target,
-            )
-            cameraLauncher.launch(uri)
-        }.onFailure {
-            cameraTargetPath?.let { path -> File(path).delete() }
-            cameraTargetPath = null
-            showMessage("无法启动相机，可改用相册选图或文字记录")
-        }
-    }
-
     fun removePhoto(path: String) {
         photoPaths.remove(path)
         if (path !in initialPaths) File(path).delete()
@@ -197,6 +176,29 @@ fun RecordFormScreen(
         photoPaths = photoPaths.toList(),
         coverPath = coverPath,
     )
+
+    if (showGuidedCapture) {
+        val guidedWorkspace = File(requireNotNull(workspacePath))
+        GuidedCaptureScreen(
+            workspace = guidedWorkspace,
+            maxNewPhotos = (6 - photoPaths.size).coerceAtLeast(1),
+            onCancel = {
+                showGuidedCapture = false
+                if (entryCaptureFlow && initial == null && photoPaths.isEmpty()) {
+                    onBack()
+                }
+            },
+            onComplete = { captured ->
+                val remaining = (6 - photoPaths.size).coerceAtLeast(0)
+                val added = captured.take(remaining)
+                photoPaths.addAll(added)
+                if (coverPath == null) coverPath = added.firstOrNull()
+                entryCaptureFlow = false
+                showGuidedCapture = false
+            },
+        )
+        return
+    }
 
     Scaffold(
         containerColor = Paper,
@@ -295,13 +297,29 @@ fun RecordFormScreen(
                         .clip(RoundedCornerShape(22.dp))
                         .background(CardWhite)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(22.dp))
-                        .padding(vertical = 28.dp),
+                        .clickable { openGuidedCapture() }
+                        .padding(vertical = 25.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(Icons.Rounded.AddAPhoto, null, tint = Muted, modifier = Modifier.size(36.dp))
-                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .background(SignalYellowSoft),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.CameraAlt, null, tint = Ink, modifier = Modifier.size(28.dp))
+                    }
+                    Spacer(Modifier.height(10.dp))
                     Text("还没有照片", style = MaterialTheme.typography.titleMedium, color = Ink)
-                    Text("也可以跳过照片，只保存文字位置", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Spacer(Modifier.height(3.dp))
+                    Text("点这里，跟随提示拍摄车位序号、分区和方向", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Spacer(Modifier.height(11.dp))
+                    StatusPill(
+                        text = "点击开始引导拍摄",
+                        background = SignalYellow,
+                        icon = Icons.Rounded.CameraAlt,
+                    )
                 }
             } else {
                 Row(
@@ -375,7 +393,7 @@ fun RecordFormScreen(
                                 .size(width = 74.dp, height = 106.dp)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(Mist.copy(alpha = 0.6f))
-                                .clickable { launchCamera() },
+                                .clickable { openGuidedCapture() },
                             contentAlignment = Alignment.Center,
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -395,7 +413,7 @@ fun RecordFormScreen(
             Spacer(Modifier.height(13.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
-                    onClick = { launchCamera() },
+                    onClick = { openGuidedCapture() },
                     enabled = photoPaths.size < 6 && !importing,
                     modifier = Modifier.weight(1f).height(50.dp),
                     shape = RoundedCornerShape(16.dp),
@@ -403,7 +421,7 @@ fun RecordFormScreen(
                 ) {
                     Icon(Icons.Rounded.CameraAlt, null, tint = Ink)
                     Spacer(Modifier.width(7.dp))
-                    Text("拍照", color = Ink)
+                    Text("引导拍摄", color = Ink)
                 }
                 OutlinedButton(
                     onClick = {
