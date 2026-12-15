@@ -1,0 +1,27 @@
+// Local network acceleration for this workstation. Official repositories remain
+// in the project settings as fallbacks; no application code depends on this.
+beforeSettings { settings ->
+    def mirrors = [
+        ["AliyunGoogle", "https://maven.aliyun.com/repository/google"],
+        ["AliyunCentral", "https://maven.aliyun.com/repository/central"],
+        ["AliyunGradlePlugin", "https://maven.aliyun.com/repository/gradle-plugin"]
+    ]
+
+    settings.pluginManagement.repositories {
+        mirrors.each { mirror ->
+            maven {
+                name = mirror[0]
+                url = uri(mirror[1])
+            }
+        }
+    }
+
+    settings.dependencyResolutionManagement.repositories {
+        mirrors.each { mirror ->
+            maven {
+                name = mirror[0]
+                url = uri(mirror[1])
+            }
+        }
+    }
+}
