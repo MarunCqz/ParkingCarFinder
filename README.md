@@ -5,7 +5,7 @@
 
 ## 安装体验
 
-调试安装包位于 `dist/泊记-v0.4.0-demo.apk`。复制到 arm64 安卓手机后允许“安装未知应用”即可安装。
+精简安装包位于 `dist/泊记-v0.5.0-mini.apk`。它是经过 R8 裁剪、资源压缩和 arm64 架构过滤的演示 Release 包，复制到安卓手机后允许“安装未知应用”即可安装。该包仍使用 Android 调试证书签名，仅用于体验，不用于商店发布。
 首次启动会自动生成一条带三张示意图的演示记录；清除应用数据或点击“我的 → 演示数据”可重新载入。
 
 ## 已实现的演示流程
@@ -36,7 +36,7 @@
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-.\gradlew.bat assembleDebug
+.\gradlew.bat assembleRelease
 .\gradlew.bat testDebugUnitTest
 ```
 

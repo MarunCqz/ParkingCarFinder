@@ -16,11 +16,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.List
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -80,7 +80,7 @@ fun HistoryScreen(
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(11.dp),
                 ) {
-                    Icon(Icons.Rounded.Schedule, null, tint = Pine, modifier = Modifier.size(22.dp))
+                    Icon(Icons.Rounded.DateRange, null, tint = Pine, modifier = Modifier.size(22.dp))
                     Column {
                         Text(
                             "到期后先停止展示，再清理本地文件",
@@ -105,7 +105,7 @@ fun HistoryScreen(
                     colors = CardDefaults.cardColors(containerColor = CardWhite),
                 ) {
                     EmptyState(
-                        icon = Icons.Rounded.Inventory2,
+                        icon = Icons.Rounded.List,
                         title = "还没有停车记录",
                         body = "记录第一处车位后，这里会按时间保存你的找车线索。",
                     )
@@ -121,7 +121,7 @@ fun HistoryScreen(
                             contentColor = Ink,
                         ),
                     ) {
-                        Icon(Icons.Rounded.AutoAwesome, null)
+                        Icon(Icons.Rounded.Star, null)
                         Spacer(Modifier.size(8.dp))
                         Text("载入演示记录", fontWeight = FontWeight.Bold)
                     }
@@ -173,7 +173,7 @@ private fun HistoryCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Rounded.DirectionsCar,
+                        Icons.Rounded.Place,
                         null,
                         tint = Ink,
                         modifier = Modifier.size(40.dp),
@@ -201,7 +201,7 @@ private fun HistoryCard(
                             color = Muted,
                         )
                     }
-                    Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
+                    Icon(Icons.Rounded.KeyboardArrowRight, null, tint = Muted)
                 }
                 Spacer(Modifier.height(11.dp))
                 Row(

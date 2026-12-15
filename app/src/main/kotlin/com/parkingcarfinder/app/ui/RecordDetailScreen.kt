@@ -25,17 +25,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Stairs
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.List
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -189,14 +188,14 @@ fun RecordDetailScreen(
                         text = "点击放大 · 可双指缩放",
                         background = Color.Black.copy(alpha = 0.62f),
                         foreground = Color.White,
-                        icon = Icons.Rounded.PhotoCamera,
+                        icon = Icons.Rounded.AddCircle,
                         modifier = Modifier.align(Alignment.BottomStart).padding(13.dp),
                     )
                     if (record.isDemo) {
                         StatusPill(
                             text = "演示照片",
                             background = SignalYellow,
-                            icon = Icons.Rounded.AutoAwesome,
+                            icon = Icons.Rounded.Star,
                             modifier = Modifier.align(Alignment.TopStart).padding(13.dp),
                         )
                     }
@@ -206,7 +205,7 @@ fun RecordDetailScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Rounded.Stairs, null, tint = Ink, modifier = Modifier.size(52.dp))
+                            Icon(Icons.Rounded.List, null, tint = Ink, modifier = Modifier.size(52.dp))
                             Spacer(Modifier.height(8.dp))
                             Text("这条记录只保存了文字位置", color = InkSoft)
                         }
@@ -262,13 +261,13 @@ fun RecordDetailScreen(
             OutlinedInfoCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
                     if (record.floor.isNotBlank()) {
-                        InfoRow(Icons.Rounded.Stairs, "楼层", record.floor)
+                        InfoRow(Icons.Rounded.List, "楼层", record.floor)
                     }
                     if (record.zone.isNotBlank()) {
                         InfoRow(Icons.Rounded.LocationOn, "区域", record.zone)
                     }
                     if (record.space.isNotBlank()) {
-                        InfoRow(Icons.Rounded.PhotoCamera, "车位号", record.space)
+                        InfoRow(Icons.Rounded.AddCircle, "车位号", record.space)
                     }
                     if (record.nearby.isNotBlank()) {
                         InfoRow(Icons.Rounded.LocationOn, "附近标识", record.nearby)
@@ -295,7 +294,7 @@ fun RecordDetailScreen(
                                 .background(SignalYellowSoft),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Rounded.Schedule, null, tint = Ink)
+                            Icon(Icons.Rounded.DateRange, null, tint = Ink)
                         }
                         Column {
                             Text("照片保留期限", style = MaterialTheme.typography.labelLarge, color = Ink)
@@ -353,7 +352,7 @@ fun RecordDetailScreen(
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(17.dp),
                 ) {
-                    Icon(Icons.Rounded.Download, null, tint = Ink)
+                    Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Ink)
                     Spacer(Modifier.width(8.dp))
                     Text("导出当前照片到相册", color = Ink)
                 }
@@ -397,7 +396,7 @@ fun RecordDetailScreen(
                 enabled = !saving,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
-                Icon(Icons.Rounded.DeleteOutline, null, tint = Danger, modifier = Modifier.size(19.dp))
+                Icon(Icons.Rounded.Delete, null, tint = Danger, modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("删除这条记录", color = Danger)
             }
@@ -471,7 +470,7 @@ fun PhotoViewerScreen(
                         }
                     },
                 ) {
-                    Icon(Icons.Rounded.Download, contentDescription = "导出", tint = SignalYellow)
+                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "导出", tint = SignalYellow)
                 }
             }
             Box(

@@ -28,13 +28,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AddAPhoto
+import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.List
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -345,7 +343,7 @@ fun RecordFormScreen(
                             .background(SignalYellowSoft),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Rounded.CameraAlt, null, tint = Ink, modifier = Modifier.size(28.dp))
+                        Icon(Icons.Rounded.AddCircle, null, tint = Ink, modifier = Modifier.size(28.dp))
                     }
                     Spacer(Modifier.height(10.dp))
                     Text("还没有照片", style = MaterialTheme.typography.titleMedium, color = Ink)
@@ -355,7 +353,7 @@ fun RecordFormScreen(
                     StatusPill(
                         text = "点击开始引导拍摄",
                         background = SignalYellow,
-                        icon = Icons.Rounded.CameraAlt,
+                        icon = Icons.Rounded.AddCircle,
                     )
                 }
             } else {
@@ -456,7 +454,7 @@ fun RecordFormScreen(
                     shape = RoundedCornerShape(16.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                 ) {
-                    Icon(Icons.Rounded.CameraAlt, null, tint = Ink)
+                    Icon(Icons.Rounded.AddCircle, null, tint = Ink)
                     Spacer(Modifier.width(7.dp))
                     Text("引导拍摄", color = Ink)
                 }
@@ -478,7 +476,7 @@ fun RecordFormScreen(
                     if (importing) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.Rounded.PhotoLibrary, null, tint = Ink)
+                        Icon(Icons.Rounded.List, null, tint = Ink)
                     }
                     Spacer(Modifier.width(7.dp))
                     Text("从相册选择", color = Ink)
@@ -499,7 +497,7 @@ fun RecordFormScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        Icons.Rounded.AutoAwesome,
+                        Icons.Rounded.Star,
                         contentDescription = null,
                         tint = Pine,
                         modifier = Modifier.size(20.dp),

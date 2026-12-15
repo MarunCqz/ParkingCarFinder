@@ -15,8 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.AccountBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -66,7 +65,7 @@ fun StoredPhoto(
         val bitmap = image
         if (bitmap == null) {
             Icon(
-                imageVector = Icons.Rounded.Image,
+                imageVector = Icons.Rounded.AccountBox,
                 contentDescription = null,
                 tint = Muted.copy(alpha = 0.45f),
                 modifier = Modifier.size(38.dp),

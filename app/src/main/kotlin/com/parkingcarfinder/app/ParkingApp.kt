@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.PersonOutline
-import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.List
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,8 +50,8 @@ import kotlinx.coroutines.launch
 
 private enum class RootTab(val label: String, val icon: ImageVector) {
     HOME("找车", Icons.Rounded.Home),
-    HISTORY("记录", Icons.Rounded.Restore),
-    SETTINGS("我的", Icons.Rounded.PersonOutline),
+    HISTORY("记录", Icons.Rounded.List),
+    SETTINGS("我的", Icons.Rounded.Person),
 }
 
 private sealed interface Destination {

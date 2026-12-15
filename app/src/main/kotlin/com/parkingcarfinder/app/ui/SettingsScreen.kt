@@ -23,18 +23,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.CarCrash
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.CleaningServices
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.List
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -149,7 +146,7 @@ fun SettingsScreen(
                                 .background(Ink),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Rounded.DirectionsCar, null, tint = SignalYellow)
+                            Icon(Icons.Rounded.Place, null, tint = SignalYellow)
                         }
                         Spacer(Modifier.width(13.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -187,9 +184,9 @@ fun SettingsScreen(
                         ) {
                             Icon(
                                 imageVector = if (notificationsAllowed) {
-                                    Icons.Rounded.NotificationsActive
+                                    Icons.Rounded.Notifications
                                 } else {
-                                    Icons.Rounded.Bluetooth
+                                    Icons.Rounded.Info
                                 },
                                 contentDescription = null,
                                 tint = if (notificationsAllowed) Pine else Ink,
@@ -217,7 +214,7 @@ fun SettingsScreen(
                         ),
                     ) {
                         Icon(
-                            if (notificationsAllowed) Icons.Rounded.NotificationsActive else Icons.Rounded.Schedule,
+                            if (notificationsAllowed) Icons.Rounded.Notifications else Icons.Rounded.DateRange,
                             null,
                         )
                         Spacer(Modifier.width(8.dp))
@@ -239,7 +236,7 @@ fun SettingsScreen(
             OutlinedInfoCard(modifier = Modifier.fillMaxWidth()) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Schedule, null, tint = Pine, modifier = Modifier.size(23.dp))
+                        Icon(Icons.Rounded.DateRange, null, tint = Pine, modifier = Modifier.size(23.dp))
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text("新记录默认保留", style = MaterialTheme.typography.titleMedium, color = Ink)
@@ -297,7 +294,7 @@ fun SettingsScreen(
                                 .background(SkySoft),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Rounded.Storage, null, tint = Ink)
+                            Icon(Icons.Rounded.List, null, tint = Ink)
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -325,7 +322,7 @@ fun SettingsScreen(
                             shape = RoundedCornerShape(15.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp),
                         ) {
-                            Icon(Icons.Rounded.CleaningServices, null, tint = Ink, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Delete, null, tint = Ink, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(5.dp))
                             Text("立即检查", color = Ink)
                         }
@@ -358,7 +355,7 @@ fun SettingsScreen(
                         "照片和备注存放在应用私有目录；本演示版没有联网权限，也关闭了系统云备份。",
                     )
                     InfoRow(
-                        Icons.Rounded.CloudOff,
+                        Icons.Rounded.Lock,
                         "卸载会删除本地记录",
                         "需要留存时，请在照片详情中导出到相册。相册副本不受应用到期清理影响。",
                     )
@@ -367,7 +364,7 @@ fun SettingsScreen(
         }
         item {
             Text(
-                text = "泊记 · 最小演示版 0.4.0\n第一张照片即可离线识别并保存，第二、三步可按需补充或直接跳过。",
+                text = "泊记 · 精简演示版 0.5.0\n第一张照片即可离线识别并保存，第二、三步可按需补充或直接跳过。",
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),

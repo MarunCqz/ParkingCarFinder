@@ -12,8 +12,8 @@ android {
     applicationId = "com.parkingcarfinder.app"
     minSdk = 29
     targetSdk = 36
-    versionCode = 4
-    versionName = "0.4.0-demo"
+    versionCode = 5
+    versionName = "0.5.0-mini"
     ndk {
       // Tesseract ships native libraries for four ABIs. Current Android phones are arm64;
       // keeping only this ABI avoids adding unused OCR engines to the direct APK.
@@ -23,7 +23,9 @@ android {
 
   buildTypes {
     release {
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
+      signingConfig = signingConfigs.getByName("debug")
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
   }
@@ -61,10 +63,9 @@ dependencies {
   implementation(libs.androidx.lifecycle.viewmodel.compose)
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.compose.material3)
-  implementation(libs.androidx.compose.material.icons.extended)
+  implementation(libs.androidx.compose.material.icons.core)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.tooling.preview)
-  debugImplementation(libs.androidx.compose.ui.tooling)
 
   implementation(libs.androidx.room.runtime)
   implementation(libs.androidx.room.ktx)

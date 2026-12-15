@@ -18,14 +18,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddAPhoto
-import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -87,7 +86,7 @@ fun HomeScreen(
             StatusPill(
                 text = "离线演示版",
                 background = SkySoft,
-                icon = Icons.Rounded.AutoAwesome,
+                icon = Icons.Rounded.Star,
             )
         }
         Spacer(Modifier.height(22.dp))
@@ -100,7 +99,7 @@ fun HomeScreen(
                         .background(SignalYellowSoft),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.Bluetooth, null, tint = Ink)
+                    Icon(Icons.Rounded.Info, null, tint = Ink)
                 }
                 Spacer(Modifier.size(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -115,7 +114,7 @@ fun HomeScreen(
                         color = Muted,
                     )
                 }
-                Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
+                Icon(Icons.Rounded.KeyboardArrowRight, null, tint = Muted)
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -164,14 +163,14 @@ private fun NoCurrentRecord(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             EmptyState(
-                icon = Icons.Rounded.DirectionsCar,
+                icon = Icons.Rounded.Place,
                 title = "还没有当前车位",
                 body = "点这里拍下第一张车位序号，再跟随提示补充分区和方向。",
             )
             StatusPill(
                 text = "点击主卡片直接开始引导拍摄",
                 background = SignalYellow,
-                icon = Icons.Rounded.PhotoCamera,
+                icon = Icons.Rounded.AddCircle,
             )
         }
         Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 22.dp)) {
@@ -181,7 +180,7 @@ private fun NoCurrentRecord(
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = SignalYellow, contentColor = Ink),
             ) {
-                Icon(Icons.Rounded.AddAPhoto, null)
+                Icon(Icons.Rounded.AddCircle, null)
                 Spacer(Modifier.size(8.dp))
                 Text("记录新车位", fontWeight = FontWeight.Bold)
             }
@@ -234,7 +233,7 @@ private fun CurrentParkingCard(
                     modifier = Modifier.fillMaxSize().background(Ink),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.DirectionsCar, null, tint = SignalYellow, modifier = Modifier.size(76.dp))
+                    Icon(Icons.Rounded.Place, null, tint = SignalYellow, modifier = Modifier.size(76.dp))
                 }
             }
             Row(
@@ -242,27 +241,27 @@ private fun CurrentParkingCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 if (record.isDemo) {
-                    StatusPill(text = "演示记录", background = SignalYellow, icon = Icons.Rounded.AutoAwesome)
+                    StatusPill(text = "演示记录", background = SignalYellow, icon = Icons.Rounded.Star)
                 } else {
                     StatusPill(
                         text = "${record.photos.size} 张照片",
                         background = Color.Black.copy(alpha = 0.58f),
                         foreground = Color.White,
-                        icon = Icons.Rounded.PhotoCamera,
+                        icon = Icons.Rounded.AddCircle,
                     )
                 }
                 StatusPill(
                     text = ParkingRules.remainingLabel(record.expiresAt, now),
                     background = Color.Black.copy(alpha = 0.62f),
                     foreground = Color.White,
-                    icon = Icons.Rounded.Schedule,
+                    icon = Icons.Rounded.DateRange,
                 )
             }
             StatusPill(
                 text = "点击拍一张新车位",
                 background = SignalYellow,
                 foreground = Ink,
-                icon = Icons.Rounded.AddAPhoto,
+                icon = Icons.Rounded.AddCircle,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
             )
         }
@@ -289,7 +288,7 @@ private fun CurrentParkingCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(Icons.Rounded.Schedule, null, tint = Muted, modifier = Modifier.size(17.dp))
+                Icon(Icons.Rounded.DateRange, null, tint = Muted, modifier = Modifier.size(17.dp))
                 Text(
                     text = "停放于 ${formatDateTime(record.createdAt)} · 到期后自动隐藏",
                     style = MaterialTheme.typography.bodySmall,
@@ -325,7 +324,7 @@ private fun CurrentParkingCard(
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(18.dp),
             ) {
-                Icon(Icons.Rounded.AddAPhoto, null, tint = Ink)
+                Icon(Icons.Rounded.AddCircle, null, tint = Ink)
                 Spacer(Modifier.size(8.dp))
                 Text("记录新车位", color = Ink)
             }
@@ -347,14 +346,14 @@ private fun PhotoTipCard() {
                 PhotoTip(
                     modifier = Modifier.weight(1f),
                     index = "01",
-                    icon = Icons.Rounded.PhotoCamera,
+                    icon = Icons.Rounded.AddCircle,
                     title = "车位号",
                     body = "数字要完整",
                 )
                 PhotoTip(
                     modifier = Modifier.weight(1f),
                     index = "02",
-                    icon = Icons.Rounded.DirectionsCar,
+                    icon = Icons.Rounded.Place,
                     title = "区域标识",
                     body = "颜色和字母",
                 )

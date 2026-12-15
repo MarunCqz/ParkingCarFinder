@@ -39,12 +39,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.Signpost
+import androidx.compose.material.icons.rounded.List
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,7 +53,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -114,7 +112,7 @@ private val guidedStages = listOf(
         badge = "第 1 步 · 必拍",
         hint = "把白线内的车位编号放在取景框中央，确保字母、数字和连字符完整清晰。",
         example = "例如：C-128",
-        icon = Icons.Rounded.ConfirmationNumber,
+        icon = Icons.Rounded.Place,
         optional = false,
     ),
     GuidedStage(
@@ -122,7 +120,7 @@ private val guidedStages = listOf(
         badge = "第 2 步 · 可选",
         hint = "寻找墙面、柱子或地面上的区域字母与颜色。拍到就能多一条找车线索。",
         example = "例如：黄色 C 区",
-        icon = Icons.Rounded.Signpost,
+        icon = Icons.Rounded.LocationOn,
         optional = true,
     ),
     GuidedStage(
@@ -130,7 +128,7 @@ private val guidedStages = listOf(
         badge = "第 3 步 · 可选",
         hint = "拍楼层导览图、电梯厅入口，或带箭头的地图与方向牌，回来看一眼就知道往哪走。",
         example = "例如：3 号电梯厅 →",
-        icon = Icons.Rounded.Map,
+        icon = Icons.Rounded.Place,
         optional = true,
     ),
 )
@@ -560,7 +558,7 @@ fun GuidedCaptureScreen(
                             shape = RoundedCornerShape(18.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                         ) {
-                            Icon(Icons.Rounded.Replay, null)
+                            Icon(Icons.Rounded.Refresh, null)
                             Spacer(Modifier.width(7.dp))
                             Text("重拍 / 重选")
                         }
@@ -620,7 +618,7 @@ fun GuidedCaptureScreen(
                                         color = SignalYellow,
                                     )
                                 } else {
-                                    Icon(Icons.Rounded.PhotoLibrary, null, tint = Color.White)
+                                    Icon(Icons.Rounded.List, null, tint = Color.White)
                                 }
                             }
                         }
@@ -674,7 +672,7 @@ fun GuidedCaptureScreen(
                             SkipStageButton(onClick = { skipStage() })
                         } else {
                             Icon(
-                                Icons.Rounded.ConfirmationNumber,
+                                Icons.Rounded.Place,
                                 contentDescription = null,
                                 tint = SignalYellow,
                                 modifier = Modifier.size(24.dp),
@@ -1118,7 +1116,7 @@ private fun PermissionGuidePanel(
                 if (importing) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 } else {
-                    Icon(Icons.Rounded.PhotoLibrary, null, modifier = Modifier.size(19.dp))
+                    Icon(Icons.Rounded.List, null, modifier = Modifier.size(19.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("相册选图")
                 }
