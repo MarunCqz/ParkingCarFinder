@@ -17,6 +17,19 @@ object GuidedCaptureRules {
         if (currentStage !in 0 until capacity) return null
         return (currentStage + 1).takeIf { it < capacity }
     }
+
+    fun shouldAskForOptionalSupplement(afterStage: Int, capacity: Int): Boolean =
+        afterStage == 0 && nextStage(afterStage, capacity) != null
+
+    /**
+     * Leaving after a first-stage photo has been taken always completes the guided flow.
+     * A review that has not yet been confirmed still counts; leaving before any capture
+     * remains a cancellation.
+     */
+    fun shouldSaveOnExit(
+        firstStageAccepted: Boolean,
+        pendingFirstStageReview: Boolean,
+    ): Boolean = firstStageAccepted || pendingFirstStageReview
 }
 
 data class GuidedCaptureResult(

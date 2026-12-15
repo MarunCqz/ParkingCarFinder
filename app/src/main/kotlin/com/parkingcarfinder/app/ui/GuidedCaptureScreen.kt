@@ -14,6 +14,7 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,6 +81,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview as ComposePreview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.parkingcarfinder.app.data.GuidedCaptureRules
@@ -163,6 +165,7 @@ fun GuidedCaptureScreen(
     var ocrConfidence by remember { mutableIntStateOf(0) }
     var ocrMessage by remember { mutableStateOf<String?>(null) }
     var recognizedSpot by remember { mutableStateOf<String?>(null) }
+    var showSupplementPrompt by remember { mutableStateOf(false) }
     val accepted = remember { mutableStateMapOf<Int, String>() }
     val createdFiles = remember { mutableListOf<File>() }
     val stage = guidedStages[stageIndex]
@@ -184,6 +187,11 @@ fun GuidedCaptureScreen(
     }
 
     fun finish() {
+        val pendingReview = reviewPath
+        if (pendingReview != null && accepted[stageIndex] != pendingReview) {
+            discardFile(pendingReview)
+        }
+        showSupplementPrompt = false
         handedOff = true
         val result = accepted.toSortedMap().values.toList()
         reviewPath = null
@@ -210,7 +218,11 @@ fun GuidedCaptureScreen(
     fun acceptReview() {
         val path = reviewPath ?: return
         accepted[stageIndex] = path
-        advanceOrFinish()
+        if (GuidedCaptureRules.shouldAskForOptionalSupplement(stageIndex, capacity)) {
+            showSupplementPrompt = true
+        } else {
+            advanceOrFinish()
+        }
     }
 
     fun skipStage() {
@@ -222,6 +234,22 @@ fun GuidedCaptureScreen(
     fun cancelAndDiscard() {
         discardAll()
         onCancel()
+    }
+
+    fun handleBack() {
+        if (stageIndex == 0 && reviewPath != null && !accepted.containsKey(0)) {
+            accepted[0] = requireNotNull(reviewPath)
+        }
+        if (
+            GuidedCaptureRules.shouldSaveOnExit(
+                firstStageAccepted = accepted.containsKey(0),
+                pendingFirstStageReview = stageIndex == 0 && reviewPath != null,
+            )
+        ) {
+            finish()
+        } else {
+            cancelAndDiscard()
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -292,7 +320,7 @@ fun GuidedCaptureScreen(
         ocrBusy = false
     }
 
-    BackHandler { cancelAndDiscard() }
+    BackHandler { handleBack() }
 
     Box(
         modifier = Modifier
@@ -306,7 +334,7 @@ fun GuidedCaptureScreen(
                 modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 18.dp, top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = { cancelAndDiscard() }) {
+                IconButton(onClick = { handleBack() }) {
                     Icon(Icons.Rounded.Close, contentDescription = "退出引导拍摄", tint = Color.White)
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -316,7 +344,7 @@ fun GuidedCaptureScreen(
                         color = Color.White,
                     )
                     Text(
-                        text = "按提示拍三张，第一张车位序号必须完成",
+                        text = "第一张车位序号拍好后即可直接保存",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.65f),
                     )
@@ -551,11 +579,16 @@ fun GuidedCaptureScreen(
                         }
                     }
                     if (stage.optional) {
-                        TextButton(
+                        OutlinedButton(
                             onClick = { skipStage() },
-                            modifier = Modifier.height(42.dp),
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(2.dp, SignalYellow),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = SignalYellow),
                         ) {
-                            Text("不用这张，跳过这一阶段", color = Color.White.copy(alpha = 0.72f))
+                            Icon(Icons.Rounded.Close, null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text("跳过这个可选阶段", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -638,15 +671,7 @@ fun GuidedCaptureScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         if (stage.optional) {
-                            TextButton(
-                                onClick = { skipStage() },
-                                modifier = Modifier.height(50.dp),
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("跳过", color = Color.White, fontWeight = FontWeight.Bold)
-                                    Text("可选", style = MaterialTheme.typography.labelSmall, color = SignalYellow)
-                                }
-                            }
+                            SkipStageButton(onClick = { skipStage() })
                         } else {
                             Icon(
                                 Icons.Rounded.ConfirmationNumber,
@@ -665,6 +690,143 @@ fun GuidedCaptureScreen(
                 }
             }
         }
+    }
+
+    if (showSupplementPrompt) {
+        SupplementPromptDialog(
+            onDirectSave = {
+                showSupplementPrompt = false
+                finish()
+            },
+            onContinue = {
+                showSupplementPrompt = false
+                advanceOrFinish()
+            },
+        )
+    }
+}
+
+@Composable
+private fun SupplementPromptDialog(
+    onDirectSave: () -> Unit,
+    onContinue: () -> Unit,
+) {
+    Dialog(onDismissRequest = {}) {
+        SupplementPromptCard(
+            onDirectSave = onDirectSave,
+            onContinue = onContinue,
+        )
+    }
+}
+
+@Composable
+private fun SupplementPromptCard(
+    onDirectSave: () -> Unit,
+    onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(30.dp),
+        color = CardWhite,
+        shadowElevation = 18.dp,
+    ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clip(CircleShape)
+                        .background(SignalYellow),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = Ink,
+                        modifier = Modifier.size(38.dp),
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = "车位序号已经拍好了",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Ink,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "分区、地图和电梯方向都不是必须的。现在还需要继续补充吗？",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = InkSoft,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(22.dp))
+                Button(
+                    onClick = onDirectSave,
+                    modifier = Modifier.fillMaxWidth().height(58.dp),
+                    shape = RoundedCornerShape(19.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SignalYellow,
+                        contentColor = Ink,
+                    ),
+                ) {
+                    Icon(Icons.Rounded.Check, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("不用补充，直接保存", fontWeight = FontWeight.ExtraBold)
+                }
+                Spacer(Modifier.height(11.dp))
+                OutlinedButton(
+                    onClick = onContinue,
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(19.dp),
+                    border = BorderStroke(1.5.dp, Ink),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink),
+                ) {
+                    Text("继续拍分区和方向", fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(13.dp))
+                Text(
+                    text = "直接保存后，仍可在记录详情里编辑文字或补拍照片。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                    textAlign = TextAlign.Center,
+                )
+            }
+    }
+}
+
+@Composable
+private fun SkipStageButton(onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.width(74.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = SignalYellow.copy(alpha = 0.16f),
+            contentColor = SignalYellow,
+            border = BorderStroke(2.5.dp, SignalYellow),
+            modifier = Modifier.size(68.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = "跳过",
+                    color = SignalYellow,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            }
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(
+            text = "可选阶段",
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.75f),
+        )
     }
 }
 
@@ -1082,6 +1244,36 @@ private fun SpotRecognitionCardPreview() {
                 selected = "C-128",
                 onSelect = {},
             )
+        }
+    }
+}
+
+@ComposePreview(name = "拍完第一张后的补充选项", widthDp = 390, heightDp = 520, showBackground = true)
+@Composable
+private fun SupplementPromptPreview() {
+    ParkingTheme {
+        Box(
+            modifier = Modifier.fillMaxSize().background(Paper).padding(20.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            SupplementPromptCard(
+                onDirectSave = {},
+                onContinue = {},
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@ComposePreview(name = "可选阶段大号跳过按钮", widthDp = 220, heightDp = 160, showBackground = true)
+@Composable
+private fun SkipStageButtonPreview() {
+    ParkingTheme {
+        Box(
+            modifier = Modifier.fillMaxSize().background(Color(0xFF0C1622)),
+            contentAlignment = Alignment.Center,
+        ) {
+            SkipStageButton(onClick = {})
         }
     }
 }

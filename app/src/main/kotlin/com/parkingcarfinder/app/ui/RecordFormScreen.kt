@@ -76,6 +76,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.parkingcarfinder.app.data.ParkingRecord
 import com.parkingcarfinder.app.data.RecordDraft
+import com.parkingcarfinder.app.data.GuidedCaptureResult
 import com.parkingcarfinder.app.media.PhotoFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -109,7 +110,6 @@ fun RecordFormScreen(
     val latestWorkspace by rememberUpdatedState(workspacePath)
     var importing by remember { mutableStateOf(false) }
     var showGuidedCapture by remember(initial?.id) { mutableStateOf(startGuided) }
-    var entryCaptureFlow by remember(initial?.id) { mutableStateOf(startGuided) }
 
     var floor by rememberSaveable(initial?.id) { mutableStateOf(initial?.floor.orEmpty()) }
     var zone by rememberSaveable(initial?.id) { mutableStateOf(initial?.zone.orEmpty()) }
@@ -179,6 +179,48 @@ fun RecordFormScreen(
         coverPath = coverPath,
     )
 
+    fun persistGuidedResult(result: GuidedCaptureResult) {
+        val remaining = (6 - photoPaths.size).coerceAtLeast(0)
+        val added = result.photoPaths.take(remaining)
+        val finalPhotos = (photoPaths + added).take(6)
+        val finalCover = coverPath ?: added.firstOrNull() ?: finalPhotos.firstOrNull()
+        val recognizedSpot = result.recognizedSpot?.trim().orEmpty()
+        val finalSpace = if (space.isBlank() && recognizedSpot.isNotBlank()) {
+            recognizedSpot
+        } else {
+            space
+        }
+        photoPaths.clear()
+        photoPaths.addAll(finalPhotos)
+        coverPath = finalCover
+        if (space.isBlank() && recognizedSpot.isNotBlank()) {
+            space = recognizedSpot
+            spotFilledByOcr = true
+        }
+        showGuidedCapture = false
+
+        val guidedDraft = RecordDraft(
+            recordId = initial?.id,
+            floor = floor,
+            zone = zone,
+            space = finalSpace,
+            nearby = nearby,
+            photoPaths = finalPhotos,
+            coverPath = finalCover,
+        )
+        val callback: (Result<String>) -> Unit = { saveResult ->
+            saveResult.onSuccess(onSaved)
+            saveResult.onFailure { error ->
+                showMessage(error.message ?: "自动保存失败，已保留照片，可点击下方按钮重试")
+            }
+        }
+        if (initial == null) {
+            onCreate(guidedDraft, callback)
+        } else {
+            onUpdate(guidedDraft, callback)
+        }
+    }
+
     if (showGuidedCapture) {
         val guidedWorkspace = File(requireNotNull(workspacePath))
         GuidedCaptureScreen(
@@ -186,23 +228,11 @@ fun RecordFormScreen(
             maxNewPhotos = (6 - photoPaths.size).coerceAtLeast(1),
             onCancel = {
                 showGuidedCapture = false
-                if (entryCaptureFlow && initial == null && photoPaths.isEmpty()) {
+                if (initial == null && photoPaths.isEmpty()) {
                     onBack()
                 }
             },
-            onComplete = { result ->
-                val remaining = (6 - photoPaths.size).coerceAtLeast(0)
-                val added = result.photoPaths.take(remaining)
-                photoPaths.addAll(added)
-                if (coverPath == null) coverPath = added.firstOrNull()
-                val recognizedSpot = result.recognizedSpot?.trim().orEmpty()
-                if (space.isBlank() && recognizedSpot.isNotBlank()) {
-                    space = recognizedSpot
-                    spotFilledByOcr = true
-                }
-                entryCaptureFlow = false
-                showGuidedCapture = false
-            },
+            onComplete = { result -> persistGuidedResult(result) },
         )
         return
     }

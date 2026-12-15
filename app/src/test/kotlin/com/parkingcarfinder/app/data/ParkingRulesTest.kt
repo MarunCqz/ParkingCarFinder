@@ -52,6 +52,20 @@ class ParkingRulesTest {
     }
 
     @Test
+    fun guidedCapture_offersSupplementPromptAfterFirstPhoto() {
+        assertTrue(GuidedCaptureRules.shouldAskForOptionalSupplement(0, capacity = 3))
+        assertFalse(GuidedCaptureRules.shouldAskForOptionalSupplement(0, capacity = 1))
+        assertFalse(GuidedCaptureRules.shouldAskForOptionalSupplement(1, capacity = 3))
+    }
+
+    @Test
+    fun guidedCapture_exitSavesAfterFirstPhotoButCancelsBeforeIt() {
+        assertFalse(GuidedCaptureRules.shouldSaveOnExit(false, false))
+        assertTrue(GuidedCaptureRules.shouldSaveOnExit(false, true))
+        assertTrue(GuidedCaptureRules.shouldSaveOnExit(true, false))
+    }
+
+    @Test
     fun parkingText_prefersExplicitAlphanumericSpotLabel() {
         val candidates = ParkingTextParser.candidates("B2层 C区\nC-128\n3号电梯厅 →")
         assertEquals("C-128", candidates.first().text)
