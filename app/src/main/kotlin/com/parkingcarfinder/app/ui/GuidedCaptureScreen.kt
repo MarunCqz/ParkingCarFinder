@@ -17,6 +17,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -75,12 +77,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview as ComposePreview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.parkingcarfinder.app.data.GuidedCaptureRules
+import com.parkingcarfinder.app.data.GuidedCaptureResult
+import com.parkingcarfinder.app.data.ParkingTextCandidate
+import com.parkingcarfinder.app.data.ParkingTextParser
 import com.parkingcarfinder.app.media.PhotoFiles
+import com.parkingcarfinder.app.ocr.OfflineOcrEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -131,7 +138,7 @@ fun GuidedCaptureScreen(
     workspace: File,
     maxNewPhotos: Int,
     onCancel: () -> Unit,
-    onComplete: (List<String>) -> Unit,
+    onComplete: (GuidedCaptureResult) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -151,6 +158,11 @@ fun GuidedCaptureScreen(
     var reviewPath by remember { mutableStateOf<String?>(null) }
     var captureRequest by remember { mutableIntStateOf(0) }
     var handedOff by remember { mutableStateOf(false) }
+    var ocrBusy by remember { mutableStateOf(false) }
+    var ocrCandidates by remember { mutableStateOf<List<ParkingTextCandidate>>(emptyList()) }
+    var ocrConfidence by remember { mutableIntStateOf(0) }
+    var ocrMessage by remember { mutableStateOf<String?>(null) }
+    var recognizedSpot by remember { mutableStateOf<String?>(null) }
     val accepted = remember { mutableStateMapOf<Int, String>() }
     val createdFiles = remember { mutableListOf<File>() }
     val stage = guidedStages[stageIndex]
@@ -175,7 +187,12 @@ fun GuidedCaptureScreen(
         handedOff = true
         val result = accepted.toSortedMap().values.toList()
         reviewPath = null
-        onComplete(result)
+        onComplete(
+            GuidedCaptureResult(
+                photoPaths = result,
+                recognizedSpot = recognizedSpot.takeIf { accepted.containsKey(0) },
+            ),
+        )
     }
 
     fun advanceOrFinish() {
@@ -239,6 +256,40 @@ fun GuidedCaptureScreen(
                 createdFiles.forEach { it.delete() }
             }
         }
+    }
+
+    LaunchedEffect(stageIndex, reviewPath) {
+        val path = reviewPath
+        if (stageIndex != 0 || path == null) {
+            ocrBusy = false
+            ocrCandidates = emptyList()
+            ocrConfidence = 0
+            ocrMessage = null
+            return@LaunchedEffect
+        }
+        ocrBusy = true
+        ocrCandidates = emptyList()
+        ocrConfidence = 0
+        ocrMessage = null
+        recognizedSpot = null
+        val outcome = OfflineOcrEngine.recognize(context, path)
+        outcome.onSuccess { reading ->
+            val candidates = ParkingTextParser.candidates(reading.rawText, limit = 3)
+            ocrConfidence = reading.confidence
+            if (candidates.isEmpty()) {
+                ocrMessage = if (reading.confidence < 20) {
+                    "编号不够清晰，没有找到完整车位文字"
+                } else {
+                    "画面里没有找到完整的车位编号"
+                }
+            } else {
+                ocrCandidates = candidates
+                recognizedSpot = candidates.first().text
+            }
+        }.onFailure { error ->
+            ocrMessage = error.message ?: "离线识别暂时不可用，可以手动填写车位号"
+        }
+        ocrBusy = false
     }
 
     BackHandler { cancelAndDiscard() }
@@ -369,6 +420,20 @@ fun GuidedCaptureScreen(
                             icon = Icons.Rounded.CheckCircle,
                             modifier = Modifier.align(Alignment.TopStart).padding(15.dp),
                         )
+                        if (stageIndex == 0) {
+                            SpotRecognitionCard(
+                                busy = ocrBusy,
+                                candidates = ocrCandidates,
+                                confidence = ocrConfidence,
+                                message = ocrMessage,
+                                selected = recognizedSpot,
+                                onSelect = { recognizedSpot = it },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .padding(13.dp),
+                            )
+                        }
                     }
                     hasCameraPermission && !cameraUnavailable -> {
                         CameraLivePreview(
@@ -596,6 +661,120 @@ fun GuidedCaptureScreen(
                                 style = MaterialTheme.typography.labelLarge,
                             )
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpotRecognitionCard(
+    busy: Boolean,
+    candidates: List<ParkingTextCandidate>,
+    confidence: Int,
+    message: String?,
+    selected: String?,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color(0xF20D1824))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        when {
+            busy -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        strokeWidth = 2.5.dp,
+                        color = SignalYellow,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "正在离线识别车位文字…",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                        )
+                        Text(
+                            text = "模型已经装在手机里，不会上传照片",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.66f),
+                        )
+                    }
+                }
+            }
+            candidates.isNotEmpty() -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "离线识别到车位文字",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White,
+                    )
+                    StatusPill(
+                        text = "本地置信度 ${confidence.coerceIn(0, 100)}%",
+                        background = Pine,
+                        foreground = Color.White,
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    candidates.forEach { candidate ->
+                        val active = candidate.text == selected
+                        Surface(
+                            onClick = { onSelect(candidate.text) },
+                            shape = RoundedCornerShape(13.dp),
+                            color = if (active) SignalYellow else Color.White.copy(alpha = 0.12f),
+                            contentColor = if (active) Ink else Color.White,
+                        ) {
+                            Text(
+                                text = candidate.text,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(9.dp))
+                Text(
+                    text = "已选中第一项，可点选其他结果；进入表单后仍可修改。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.72f),
+                )
+            }
+            else -> {
+                Row(verticalAlignment = Alignment.Top) {
+                    Icon(
+                        Icons.Rounded.Info,
+                        contentDescription = null,
+                        tint = SignalYellow,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "没有识别到完整车位编号",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = message ?: "可以重拍得更近、更正，也可以继续使用这张并在表单里手动填写。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.72f),
+                        )
                     }
                 }
             }
@@ -882,3 +1061,27 @@ private suspend fun Context.awaitCameraProvider(): ProcessCameraProvider =
             ContextCompat.getMainExecutor(this),
         )
     }
+
+@ComposePreview(name = "OCR识别结果", widthDp = 390, heightDp = 240, showBackground = true)
+@Composable
+private fun SpotRecognitionCardPreview() {
+    ParkingTheme {
+        Box(
+            modifier = Modifier.fillMaxSize().background(Color(0xFF24394D)).padding(16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            SpotRecognitionCard(
+                busy = false,
+                candidates = listOf(
+                    ParkingTextCandidate("C-128", 141),
+                    ParkingTextCandidate("B2", 103),
+                    ParkingTextCandidate("128", 64),
+                ),
+                confidence = 91,
+                message = null,
+                selected = "C-128",
+                onSelect = {},
+            )
+        }
+    }
+}

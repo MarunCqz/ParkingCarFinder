@@ -12,8 +12,13 @@ android {
     applicationId = "com.parkingcarfinder.app"
     minSdk = 29
     targetSdk = 36
-    versionCode = 2
-    versionName = "0.2.0-demo"
+    versionCode = 3
+    versionName = "0.3.0-demo"
+    ndk {
+      // Tesseract ships native libraries for four ABIs. Current Android phones are arm64;
+      // keeping only this ABI avoids adding unused OCR engines to the direct APK.
+      abiFilters += "arm64-v8a"
+    }
   }
 
   buildTypes {
@@ -71,6 +76,7 @@ dependencies {
   implementation(libs.androidx.camera.camera2)
   implementation(libs.androidx.camera.lifecycle)
   implementation(libs.androidx.camera.view)
+  implementation(libs.tesseract4android)
 
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)

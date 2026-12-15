@@ -50,4 +50,22 @@ class ParkingRulesTest {
         assertEquals(null, GuidedCaptureRules.nextStage(2, capacity = 3))
         assertEquals(null, GuidedCaptureRules.nextStage(0, capacity = 1))
     }
+
+    @Test
+    fun parkingText_prefersExplicitAlphanumericSpotLabel() {
+        val candidates = ParkingTextParser.candidates("B2层 C区\nC-128\n3号电梯厅 →")
+        assertEquals("C-128", candidates.first().text)
+    }
+
+    @Test
+    fun parkingText_normalizesFullWidthCharacters() {
+        val candidates = ParkingTextParser.candidates("Ｃ－１２８")
+        assertEquals("C-128", candidates.first().text)
+    }
+
+    @Test
+    fun parkingText_keepsChineseZoneAndNumberTogether() {
+        val candidates = ParkingTextParser.candidates("东区 ２３６")
+        assertEquals("东区236", candidates.first().text)
+    }
 }

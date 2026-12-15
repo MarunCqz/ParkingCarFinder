@@ -18,3 +18,8 @@ object GuidedCaptureRules {
         return (currentStage + 1).takeIf { it < capacity }
     }
 }
+
+data class GuidedCaptureResult(
+    val photoPaths: List<String>,
+    val recognizedSpot: String?,
+)

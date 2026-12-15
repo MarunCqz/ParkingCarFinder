@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
@@ -114,6 +115,7 @@ fun RecordFormScreen(
     var zone by rememberSaveable(initial?.id) { mutableStateOf(initial?.zone.orEmpty()) }
     var space by rememberSaveable(initial?.id) { mutableStateOf(initial?.space.orEmpty()) }
     var nearby by rememberSaveable(initial?.id) { mutableStateOf(initial?.nearby.orEmpty()) }
+    var spotFilledByOcr by remember(initial?.id) { mutableStateOf(false) }
 
     fun ensureWorkspace(): File {
         val existing = workspacePath
@@ -188,11 +190,16 @@ fun RecordFormScreen(
                     onBack()
                 }
             },
-            onComplete = { captured ->
+            onComplete = { result ->
                 val remaining = (6 - photoPaths.size).coerceAtLeast(0)
-                val added = captured.take(remaining)
+                val added = result.photoPaths.take(remaining)
                 photoPaths.addAll(added)
                 if (coverPath == null) coverPath = added.firstOrNull()
+                val recognizedSpot = result.recognizedSpot?.trim().orEmpty()
+                if (space.isBlank() && recognizedSpot.isNotBlank()) {
+                    space = recognizedSpot
+                    spotFilledByOcr = true
+                }
                 entryCaptureFlow = false
                 showGuidedCapture = false
             },
@@ -451,6 +458,37 @@ fun RecordFormScreen(
             Spacer(Modifier.height(26.dp))
             SectionLabel(text = "位置文字", trailing = "选填，可与照片一起保存")
             Spacer(Modifier.height(10.dp))
+            if (spotFilledByOcr) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(PineSoft)
+                        .padding(horizontal = 13.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = Pine,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "已从第一张照片离线识别车位号",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Ink,
+                        )
+                        Text(
+                            "已自动填入“$space”，如果有误可以直接修改。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = InkSoft,
+                        )
+                    }
+                }
+            }
             OutlinedInfoCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     OutlinedTextField(

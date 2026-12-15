@@ -42,7 +42,10 @@ object PhotoFiles {
         workspace?.deleteRecursively()
     }
 
-    fun loadOrientedImage(path: String, maxDimension: Int = 1800): ImageBitmap? {
+    fun loadOrientedImage(path: String, maxDimension: Int = 1800): ImageBitmap? =
+        loadOrientedBitmap(path, maxDimension)?.asImageBitmap()
+
+    fun loadOrientedBitmap(path: String, maxDimension: Int = 1800): Bitmap? {
         val file = File(path)
         if (!file.isFile) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -86,6 +89,6 @@ object PhotoFiles {
                 if (it !== decoded) decoded.recycle()
             }
         }
-        return oriented.asImageBitmap()
+        return oriented
     }
 }
