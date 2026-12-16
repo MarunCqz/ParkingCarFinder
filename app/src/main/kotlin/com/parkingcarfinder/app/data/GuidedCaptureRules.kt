@@ -35,4 +35,5 @@ object GuidedCaptureRules {
 data class GuidedCaptureResult(
     val photoPaths: List<String>,
     val recognizedSpot: String?,
+    val location: ParkingLocation? = null,
 )

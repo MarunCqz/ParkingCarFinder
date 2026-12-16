@@ -81,6 +81,10 @@ class ParkingRepository(private val context: Context) {
             nearby = draft.nearby.trim(),
             status = ParkingStatus.CURRENT.name,
             triggerSource = SOURCE_MANUAL,
+            latitude = draft.location?.latitude,
+            longitude = draft.location?.longitude,
+            locationAccuracy = draft.location?.accuracyMeters,
+            locationCapturedAt = draft.location?.capturedAt,
         )
         try {
             database.withTransaction {
@@ -112,6 +116,10 @@ class ParkingRepository(private val context: Context) {
                     zone = draft.zone.trim(),
                     space = draft.space.trim(),
                     nearby = draft.nearby.trim(),
+                    latitude = draft.location?.latitude,
+                    longitude = draft.location?.longitude,
+                    locationAccuracy = draft.location?.accuracyMeters,
+                    locationCapturedAt = draft.location?.capturedAt,
                 )
                 dao.deletePhotosFor(recordId)
                 if (staged.isNotEmpty()) dao.insertPhotos(staged)
@@ -305,6 +313,16 @@ class ParkingRepository(private val context: Context) {
             triggerSource = record.triggerSource,
             photos = photos.sortedBy { it.sortOrder }.map {
                 ParkingPhoto(id = it.id, filePath = it.filePath, isCover = it.isCover)
+            },
+            location = if (record.latitude != null && record.longitude != null) {
+                ParkingLocation(
+                    latitude = record.latitude,
+                    longitude = record.longitude,
+                    accuracyMeters = record.locationAccuracy ?: 0f,
+                    capturedAt = record.locationCapturedAt ?: record.createdAt,
+                )
+            } else {
+                null
             },
         )
     }

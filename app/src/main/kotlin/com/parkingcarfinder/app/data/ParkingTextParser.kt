@@ -9,7 +9,7 @@ data class ParkingTextCandidate(
 )
 
 /**
- * Turns raw OCR text into a short list of parking-label candidates. Tesseract may see
+ * Turns raw OCR text into a short list of parking-label candidates. OCR may see
  * floor signs, zone names and advertising in the same frame, so ranking is kept
  * deterministic and the UI asks the user to confirm the value before filling it in.
  */
@@ -20,6 +20,8 @@ object ParkingTextParser {
         Regex("""([A-Z\u4E00-\u9FFF]{1,3}\s*区)\s*(-?)\s*([0-9]{1,5})""")
     private val numberOnlyPattern =
         Regex("""(?<![A-Z0-9])([0-9]{2,5})(?![A-Z0-9])""")
+    private val mixedCodePattern =
+        Regex("""(?<![A-Z0-9])([A-Z0-9]{4,10})(?![A-Z0-9])""")
 
     fun candidates(rawText: String, limit: Int = 3): List<ParkingTextCandidate> {
         if (rawText.isBlank() || limit <= 0) return emptyList()
@@ -46,6 +48,13 @@ object ParkingTextParser {
             // Prefer labels with an explicit separator and a longer numeric part.
             val score = 110 + (if (separator.isNotEmpty()) 28 else 0) + number.length * 4 - prefix.length
             offer(prefix + separator + number, score)
+        }
+        mixedCodePattern.findAll(normalized).forEach { match ->
+            val code = match.groupValues[1]
+            if (code.any { it.isLetter() } && code.any { it.isDigit() }) {
+                // Ground bay codes often alternate letters and digits, e.g. B5J002.
+                offer(code, 152 + code.length * 4)
+            }
         }
         numberOnlyPattern.findAll(normalized).forEach { match ->
             val number = match.groupValues[1]

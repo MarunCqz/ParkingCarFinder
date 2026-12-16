@@ -352,7 +352,12 @@ fun SettingsScreen(
                     InfoRow(
                         Icons.Rounded.Lock,
                         "只存在这台手机里",
-                        "照片和备注存放在应用私有目录；本演示版没有联网权限，也关闭了系统云备份。",
+                        "照片、备注和停车坐标存于应用私有目录；本 APP 没有联网权限，也关闭了系统云备份。",
+                    )
+                    InfoRow(
+                        Icons.Rounded.Place,
+                        "地图找车由你主动触发",
+                        "只有点击高德地图找车时，才把该条记录的坐标交给高德官方地图链接或已安装的高德 APP。",
                     )
                     InfoRow(
                         Icons.Rounded.Lock,
@@ -364,7 +369,7 @@ fun SettingsScreen(
         }
         item {
             Text(
-                text = "泊记 · Beta 1 测试版\n第一张照片即可离线识别并保存，第二、三步可按需补充或直接跳过。",
+                text = "泊记 · 0.6 Beta 1\n离线识别地面车位号，自动记录停车位置，并可跳转高德地图找车。",
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),

@@ -114,6 +114,7 @@ fun RecordFormScreen(
     var space by rememberSaveable(initial?.id) { mutableStateOf(initial?.space.orEmpty()) }
     var nearby by rememberSaveable(initial?.id) { mutableStateOf(initial?.nearby.orEmpty()) }
     var spotFilledByOcr by remember(initial?.id) { mutableStateOf(false) }
+    var capturedLocation by remember(initial?.id) { mutableStateOf(initial?.location) }
 
     fun ensureWorkspace(): File {
         val existing = workspacePath
@@ -175,6 +176,7 @@ fun RecordFormScreen(
         nearby = nearby,
         photoPaths = photoPaths.toList(),
         coverPath = coverPath,
+        location = capturedLocation,
     )
 
     fun persistGuidedResult(result: GuidedCaptureResult) {
@@ -191,6 +193,8 @@ fun RecordFormScreen(
         photoPaths.clear()
         photoPaths.addAll(finalPhotos)
         coverPath = finalCover
+        val finalLocation = result.location ?: capturedLocation
+        capturedLocation = finalLocation
         if (space.isBlank() && recognizedSpot.isNotBlank()) {
             space = recognizedSpot
             spotFilledByOcr = true
@@ -205,6 +209,7 @@ fun RecordFormScreen(
             nearby = nearby,
             photoPaths = finalPhotos,
             coverPath = finalCover,
+            location = finalLocation,
         )
         val callback: (Result<String>) -> Unit = { saveResult ->
             saveResult.onSuccess(onSaved)

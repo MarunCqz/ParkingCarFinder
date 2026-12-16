@@ -1,16 +1,17 @@
 # Third-party notices
 
-## Tesseract4Android
+## ONNX Runtime
 
-The Android OCR bindings and native Tesseract/Leptonica libraries are provided by
-[Tesseract4Android](https://github.com/adaptech-cz/Tesseract4Android), version
-4.9.0, under the Apache License 2.0.
+The Android inference runtime is provided by
+[Microsoft ONNX Runtime Mobile](https://onnxruntime.ai/), version 1.18.0,
+under the MIT License.
 
-## Tesseract tessdata_fast
+## PaddleOCR PP-OCRv4 mobile model
 
-The bundled `chi_sim.traineddata` and `eng.traineddata` language models come from
-[tesseract-ocr/tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) and
-are distributed under the Apache License 2.0.
+The bundled recognition model comes from the models distributed with
+[RapidOCR](https://github.com/RapidAI/RapidOCR) 1.4.4 and is based on the
+[PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv4 mobile model. It
+is distributed under the Apache License 2.0.
 
-The files are bundled with the APK. The app neither downloads OCR models nor uses
+The model is bundled with the APK. The app neither downloads OCR models nor uses
 Google Play services for recognition.

@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -69,6 +70,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -86,6 +89,8 @@ import com.parkingcarfinder.app.data.GuidedCaptureRules
 import com.parkingcarfinder.app.data.GuidedCaptureResult
 import com.parkingcarfinder.app.data.ParkingTextCandidate
 import com.parkingcarfinder.app.data.ParkingTextParser
+import com.parkingcarfinder.app.data.ParkingLocation
+import com.parkingcarfinder.app.location.ParkingLocationProvider
 import com.parkingcarfinder.app.media.PhotoFiles
 import com.parkingcarfinder.app.ocr.OfflineOcrEngine
 import kotlinx.coroutines.Dispatchers
@@ -133,6 +138,14 @@ private val guidedStages = listOf(
     ),
 )
 
+private enum class CaptureLocationState {
+    REQUESTING_PERMISSION,
+    LOCATING,
+    LOCATED,
+    PERMISSION_DENIED,
+    UNAVAILABLE,
+}
+
 @Composable
 fun GuidedCaptureScreen(
     workspace: File,
@@ -164,6 +177,16 @@ fun GuidedCaptureScreen(
     var ocrMessage by remember { mutableStateOf<String?>(null) }
     var recognizedSpot by remember { mutableStateOf<String?>(null) }
     var showSupplementPrompt by remember { mutableStateOf(false) }
+    var captureLocation by remember { mutableStateOf<ParkingLocation?>(null) }
+    var locationState by remember {
+        mutableStateOf(
+            if (ParkingLocationProvider.hasPermission(context)) {
+                CaptureLocationState.LOCATING
+            } else {
+                CaptureLocationState.REQUESTING_PERMISSION
+            },
+        )
+    }
     val accepted = remember { mutableStateMapOf<Int, String>() }
     val createdFiles = remember { mutableListOf<File>() }
     val stage = guidedStages[stageIndex]
@@ -197,6 +220,7 @@ fun GuidedCaptureScreen(
             GuidedCaptureResult(
                 photoPaths = result,
                 recognizedSpot = recognizedSpot.takeIf { accepted.containsKey(0) },
+                location = captureLocation,
             ),
         )
     }
@@ -257,6 +281,46 @@ fun GuidedCaptureScreen(
         cameraDenied = !granted
         cameraUnavailable = false
         cameraReady = false
+    }
+
+    fun requestDeviceLocation() {
+        locationState = CaptureLocationState.LOCATING
+        scope.launch {
+            ParkingLocationProvider.currentLocation(context)
+                .onSuccess { location ->
+                    captureLocation = location
+                    locationState = CaptureLocationState.LOCATED
+                }
+                .onFailure {
+                    locationState = CaptureLocationState.UNAVAILABLE
+                }
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { grants ->
+        if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        ) {
+            requestDeviceLocation()
+        } else {
+            locationState = CaptureLocationState.PERMISSION_DENIED
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (ParkingLocationProvider.hasPermission(context)) {
+            requestDeviceLocation()
+        } else {
+            locationState = CaptureLocationState.REQUESTING_PERMISSION
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
+        }
     }
 
     val galleryLauncher = rememberLauncherForActivityResult(
@@ -320,6 +384,17 @@ fun GuidedCaptureScreen(
 
     BackHandler { handleBack() }
 
+    val locationStatusText = when (locationState) {
+        CaptureLocationState.REQUESTING_PERMISSION -> "正在请求定位权限，拒绝也不影响拍摄"
+        CaptureLocationState.LOCATING -> "正在自动获取当前停车位置…"
+        CaptureLocationState.LOCATED -> {
+            val accuracy = captureLocation?.accuracyMeters?.toInt()?.coerceAtLeast(1) ?: 1
+            "已自动定位 ±${accuracy}m · 第一张拍好即可保存"
+        }
+        CaptureLocationState.PERMISSION_DENIED -> "未开启定位 · 照片和 OCR 仍可正常使用"
+        CaptureLocationState.UNAVAILABLE -> "暂时未定位成功 · 可稍后在记录中查看"
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -342,7 +417,7 @@ fun GuidedCaptureScreen(
                         color = Color.White,
                     )
                     Text(
-                        text = "第一张车位序号拍好后即可直接保存",
+                        text = locationStatusText,
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.65f),
                     )
@@ -479,7 +554,7 @@ fun GuidedCaptureScreen(
                                 cameraUnavailable = true
                             },
                         )
-                        CameraReadingOverlay(stage = stage)
+                        CameraReadingOverlay(stage = stage, stageIndex = stageIndex)
                     }
                     else -> {
                         PermissionGuidePanel(
@@ -943,7 +1018,14 @@ private fun SpotRecognitionCard(
 }
 
 @Composable
-private fun CameraReadingOverlay(stage: GuidedStage) {
+private fun CameraReadingOverlay(
+    stage: GuidedStage,
+    stageIndex: Int,
+) {
+    if (stageIndex == 0) {
+        ParkingBayReadingOverlay(stage)
+        return
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -1002,6 +1084,146 @@ private fun CameraReadingOverlay(stage: GuidedStage) {
                 foreground = Ink,
             )
         }
+    }
+}
+
+@Composable
+private fun ParkingBayReadingOverlay(stage: GuidedStage) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val left = size.width * OfflineOcrEngine.ROI_LEFT
+            val top = size.height * OfflineOcrEngine.ROI_TOP
+            val right = size.width * OfflineOcrEngine.ROI_RIGHT
+            val bottom = size.height * OfflineOcrEngine.ROI_BOTTOM
+            val shade = Color(0xFF07101A).copy(alpha = 0.46f)
+
+            // Darken everything outside the actual OCR band so users see exactly what is read.
+            drawRect(shade, topLeft = Offset(0f, 0f), size = androidx.compose.ui.geometry.Size(size.width, top))
+            drawRect(
+                shade,
+                topLeft = Offset(0f, bottom),
+                size = androidx.compose.ui.geometry.Size(size.width, size.height - bottom),
+            )
+            drawRect(shade, topLeft = Offset(0f, top), size = androidx.compose.ui.geometry.Size(left, bottom - top))
+            drawRect(shade, topLeft = Offset(right, top), size = androidx.compose.ui.geometry.Size(size.width - right, bottom - top))
+
+            // A dashed front-car silhouette mirrors the sketched guidance.
+            val car = Path().apply {
+                moveTo(size.width * 0.31f, size.height * 0.285f)
+                lineTo(size.width * 0.69f, size.height * 0.285f)
+                cubicTo(
+                    size.width * 0.74f,
+                    size.height * 0.285f,
+                    size.width * 0.77f,
+                    size.height * 0.33f,
+                    size.width * 0.785f,
+                    size.height * 0.39f,
+                )
+                lineTo(size.width * 0.805f, size.height * 0.58f)
+                cubicTo(
+                    size.width * 0.81f,
+                    size.height * 0.635f,
+                    size.width * 0.78f,
+                    size.height * 0.655f,
+                    size.width * 0.74f,
+                    size.height * 0.655f,
+                )
+                lineTo(size.width * 0.26f, size.height * 0.655f)
+                cubicTo(
+                    size.width * 0.22f,
+                    size.height * 0.655f,
+                    size.width * 0.19f,
+                    size.height * 0.635f,
+                    size.width * 0.195f,
+                    size.height * 0.58f,
+                )
+                lineTo(size.width * 0.215f, size.height * 0.39f)
+                cubicTo(
+                    size.width * 0.23f,
+                    size.height * 0.33f,
+                    size.width * 0.26f,
+                    size.height * 0.285f,
+                    size.width * 0.31f,
+                    size.height * 0.285f,
+                )
+                close()
+            }
+            drawPath(car, SignalYellow.copy(alpha = 0.08f))
+            drawPath(
+                path = car,
+                color = SignalYellow.copy(alpha = 0.92f),
+                style = Stroke(
+                    width = 3.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(18.dp.toPx(), 11.dp.toPx())),
+                ),
+            )
+            drawLine(
+                color = SignalYellow.copy(alpha = 0.58f),
+                start = Offset(size.width * 0.335f, size.height * 0.345f),
+                end = Offset(size.width * 0.665f, size.height * 0.345f),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = SignalYellow.copy(alpha = 0.72f),
+                start = Offset(size.width * 0.235f, size.height * 0.555f),
+                end = Offset(size.width * 0.29f, size.height * 0.555f),
+                strokeWidth = 5.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = SignalYellow.copy(alpha = 0.72f),
+                start = Offset(size.width * 0.71f, size.height * 0.555f),
+                end = Offset(size.width * 0.765f, size.height * 0.555f),
+                strokeWidth = 5.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+
+            // This is the exact normalized crop sent to the PP-OCR recognizer.
+            drawRoundRect(
+                color = SignalYellow.copy(alpha = 0.13f),
+                topLeft = Offset(left, top),
+                size = androidx.compose.ui.geometry.Size(right - left, bottom - top),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),
+            )
+            drawRoundRect(
+                color = SignalYellow,
+                topLeft = Offset(left, top),
+                size = androidx.compose.ui.geometry.Size(right - left, bottom - top),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),
+                style = Stroke(width = 3.dp.toPx()),
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 56.dp, start = 26.dp, end = 26.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xE60D1824))
+                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(20.dp))
+                .padding(horizontal = 15.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            StatusPill(text = stage.badge, background = SignalYellow, icon = stage.icon)
+            Spacer(Modifier.height(7.dp))
+            Text(
+                text = "先让整车进入虚线车形，再把地面车位号完整放进下方黄色框",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        StatusPill(
+            text = "地面车位号放在这里 · ${stage.example}",
+            background = SignalYellow,
+            foreground = Ink,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = maxHeight * 0.265f),
+        )
     }
 }
 
@@ -1272,6 +1494,24 @@ private fun SkipStageButtonPreview() {
             contentAlignment = Alignment.Center,
         ) {
             SkipStageButton(onClick = {})
+        }
+    }
+}
+
+@ComposePreview(name = "车形取景与地面识别区", widthDp = 390, heightDp = 620, showBackground = true)
+@Composable
+private fun ParkingBayOverlayPreview() {
+    ParkingTheme {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF364650), Color(0xFF162931), Color(0xFF263B32)),
+                    ),
+                ),
+        ) {
+            ParkingBayReadingOverlay(guidedStages.first())
         }
     }
 }

@@ -43,6 +43,7 @@ fun HomePreview() {
             onQuickCapture = {},
             onMarkFound = {},
             onLoadDemo = {},
+            onOpenMap = {},
         )
     }
 }
@@ -86,6 +87,7 @@ fun EmptyHomePreview() {
             onQuickCapture = {},
             onMarkFound = {},
             onLoadDemo = {},
+            onOpenMap = {},
         )
     }
 }

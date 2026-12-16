@@ -1,6 +1,7 @@
 package com.parkingcarfinder.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +57,7 @@ fun HomeScreen(
     onQuickCapture: () -> Unit,
     onMarkFound: (String) -> Unit,
     onLoadDemo: () -> Unit,
+    onOpenMap: (String) -> Unit,
 ) {
     Column(
         modifier = modifier
@@ -135,6 +137,7 @@ fun HomeScreen(
                 onClick = { onOpenRecord(current.id) },
                 onQuickCapture = onQuickCapture,
                 onMarkFound = { onMarkFound(current.id) },
+                onOpenMap = { onOpenMap(current.id) },
                 onNewRecord = onNewRecord,
             )
         }
@@ -203,6 +206,7 @@ private fun CurrentParkingCard(
     onClick: () -> Unit,
     onQuickCapture: () -> Unit,
     onMarkFound: () -> Unit,
+    onOpenMap: () -> Unit,
     onNewRecord: () -> Unit,
 ) {
     Card(
@@ -308,6 +312,20 @@ private fun CurrentParkingCard(
                 trackColor = Mist,
             )
             Spacer(Modifier.height(20.dp))
+            if (record.location != null) {
+                OutlinedButton(
+                    onClick = onOpenMap,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.5.dp, Pine),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Pine),
+                ) {
+                    Icon(Icons.Rounded.Place, null)
+                    Spacer(Modifier.size(8.dp))
+                    Text("用高德地图找车", fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(10.dp))
+            }
             Button(
                 onClick = onMarkFound,
                 modifier = Modifier.fillMaxWidth().height(54.dp),

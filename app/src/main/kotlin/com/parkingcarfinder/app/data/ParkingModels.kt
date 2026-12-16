@@ -26,6 +26,10 @@ data class ParkingRecordEntity(
     val nearby: String,
     val status: String,
     val triggerSource: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val locationAccuracy: Float? = null,
+    val locationCapturedAt: Long? = null,
 )
 
 @Entity(
@@ -63,6 +67,13 @@ data class ParkingPhoto(
     val isCover: Boolean,
 )
 
+data class ParkingLocation(
+    val latitude: Double,
+    val longitude: Double,
+    val accuracyMeters: Float,
+    val capturedAt: Long,
+)
+
 data class ParkingRecord(
     val id: String,
     val createdAt: Long,
@@ -74,6 +85,7 @@ data class ParkingRecord(
     val status: ParkingStatus,
     val triggerSource: String,
     val photos: List<ParkingPhoto>,
+    val location: ParkingLocation? = null,
 ) {
     val coverPhoto: ParkingPhoto?
         get() = photos.firstOrNull { it.isCover } ?: photos.firstOrNull()
@@ -97,6 +109,7 @@ data class RecordDraft(
     val nearby: String = "",
     val photoPaths: List<String> = emptyList(),
     val coverPath: String? = null,
+    val location: ParkingLocation? = null,
 ) {
     val hasLocationText: Boolean
         get() = floor.isNotBlank() || zone.isNotBlank() || space.isNotBlank() || nearby.isNotBlank()

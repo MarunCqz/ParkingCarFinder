@@ -1,0 +1,14 @@
+PP-OCRv4 mobile recognition model
+=================================
+
+File: ppocrv4_rec.onnx
+Source: RapidOCR ONNX Runtime Python package 1.4.4
+        https://pypi.org/project/rapidocr-onnxruntime/1.4.4/
+Upstream model family: PaddleOCR PP-OCRv4
+License: Apache License 2.0
+Bytes: 10,857,958
+SHA-256: 48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b
+
+The model includes its character dictionary in ONNX metadata. Only the
+recognition model is bundled; the guided target band replaces the separate
+text-detection model.

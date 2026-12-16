@@ -9,6 +9,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -38,7 +40,9 @@ interface ParkingDao {
     @Query(
         """
         UPDATE parking_records
-        SET floor = :floor, zone = :zone, space = :space, nearby = :nearby
+        SET floor = :floor, zone = :zone, space = :space, nearby = :nearby,
+            latitude = :latitude, longitude = :longitude,
+            locationAccuracy = :locationAccuracy, locationCapturedAt = :locationCapturedAt
         WHERE id = :recordId
         """,
     )
@@ -48,6 +52,10 @@ interface ParkingDao {
         zone: String,
         space: String,
         nearby: String,
+        latitude: Double?,
+        longitude: Double?,
+        locationAccuracy: Float?,
+        locationCapturedAt: Long?,
     )
 
     @Query("UPDATE parking_records SET status = :status WHERE id = :recordId")
@@ -68,7 +76,7 @@ interface ParkingDao {
 
 @Database(
     entities = [ParkingRecordEntity::class, ParkingPhotoEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class ParkingDatabase : RoomDatabase() {
@@ -84,7 +92,19 @@ abstract class ParkingDatabase : RoomDatabase() {
                     context.applicationContext,
                     ParkingDatabase::class.java,
                     "parking.db",
-                ).build().also { instance = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { instance = it }
             }
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE parking_records ADD COLUMN latitude REAL")
+                db.execSQL("ALTER TABLE parking_records ADD COLUMN longitude REAL")
+                db.execSQL("ALTER TABLE parking_records ADD COLUMN locationAccuracy REAL")
+                db.execSQL("ALTER TABLE parking_records ADD COLUMN locationCapturedAt INTEGER")
+            }
+        }
     }
 }

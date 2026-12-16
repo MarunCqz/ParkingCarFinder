@@ -82,4 +82,11 @@ class ParkingRulesTest {
         val candidates = ParkingTextParser.candidates("东区 ２３６")
         assertEquals("东区236", candidates.first().text)
     }
+
+    @Test
+    fun parkingText_acceptsAlternatingPaintedBayCodes() {
+        assertEquals("B5J002", ParkingTextParser.candidates("#B5J002#").first().text)
+        assertEquals("B6J029", ParkingTextParser.candidates("B6J029").first().text)
+    }
+
 }

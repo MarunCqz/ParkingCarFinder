@@ -89,6 +89,7 @@ fun RecordDetailScreen(
     onDelete: ((Result<Unit>) -> Unit) -> Unit,
     onExport: (String, (Result<String>) -> Unit) -> Unit,
     onMarkedFound: () -> Unit,
+    onOpenMap: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -272,6 +273,13 @@ fun RecordDetailScreen(
                     if (record.nearby.isNotBlank()) {
                         InfoRow(Icons.Rounded.LocationOn, "附近标识", record.nearby)
                     }
+                    record.location?.let { location ->
+                        InfoRow(
+                            Icons.Rounded.LocationOn,
+                            "停车位置",
+                            "已自动定位，误差约 ±${location.accuracyMeters.toInt().coerceAtLeast(1)} 米",
+                        )
+                    }
                     if (record.floor.isBlank() && record.zone.isBlank() &&
                         record.space.isBlank() && record.nearby.isBlank()
                     ) {
@@ -339,6 +347,23 @@ fun RecordDetailScreen(
                 }
             }
             Spacer(Modifier.height(18.dp))
+
+            if (record.location != null) {
+                Button(
+                    onClick = onOpenMap,
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Pine,
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Icon(Icons.Rounded.LocationOn, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("在高德地图中找车", fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(10.dp))
+            }
 
             if (selected != null) {
                 OutlinedButton(

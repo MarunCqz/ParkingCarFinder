@@ -1,15 +1,19 @@
 package com.parkingcarfinder.app.ocr
 
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
 import android.content.Context
-import com.googlecode.tesseract.android.TessBaseAPI
+import android.graphics.Bitmap
 import com.parkingcarfinder.app.media.PhotoFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.FloatBuffer
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 data class OcrReading(
     val rawText: String,
@@ -17,87 +21,139 @@ data class OcrReading(
 )
 
 /**
- * Offline Tesseract engine. Both fast LSTM models are APK assets; they are copied
- * once into app-private storage because TessBaseAPI requires a filesystem path.
+ * Recognition-only PP-OCRv4 mobile model running through ONNX Runtime.
+ *
+ * The guided shutter places the floor label inside a fixed band, so the costly
+ * text detector is unnecessary: we crop that band, resize it to the recognizer's
+ * 48px input height and decode the model's embedded character dictionary.
  */
 object OfflineOcrEngine {
-    private const val LANGUAGES = "chi_sim+eng"
-    private val recursiveLock = Mutex()
+    const val INPUT_HEIGHT = 48
+
+    // Keep these values in sync with CameraReadingOverlay's target rectangle.
+    const val ROI_LEFT = 0.10f
+    const val ROI_TOP = 0.74f
+    const val ROI_RIGHT = 0.90f
+    const val ROI_BOTTOM = 0.90f
+
+    private val lock = Mutex()
 
     @Volatile
-    private var engine: TessBaseAPI? = null
+    private var recognizer: PpOcrRecognizer? = null
 
     suspend fun recognize(
         context: Context,
         imagePath: String,
-    ): Result<OcrReading> = withContext(Dispatchers.IO) {
+    ): Result<OcrReading> = withContext(Dispatchers.Default) {
         runCatching {
-            recursiveLock.withLock {
-                val appContext = context.applicationContext
-                val api = obtainEngine(appContext)
-                val bitmap = PhotoFiles.loadOrientedBitmap(imagePath, maxDimension = 1800)
+            lock.withLock {
+                val model = recognizer ?: PpOcrRecognizer(context.applicationContext).also {
+                    recognizer = it
+                }
+                val source = PhotoFiles.loadOrientedBitmap(imagePath, maxDimension = 2400)
                     ?: throw IOException("无法读取这张照片")
+                val left = (source.width * ROI_LEFT).roundToInt().coerceIn(0, source.width - 1)
+                val top = (source.height * ROI_TOP).roundToInt().coerceIn(0, source.height - 1)
+                val right = (source.width * ROI_RIGHT).roundToInt().coerceIn(left + 1, source.width)
+                val bottom = (source.height * ROI_BOTTOM).roundToInt().coerceIn(top + 1, source.height)
+                val crop = Bitmap.createBitmap(source, left, top, right - left, bottom - top)
+                if (crop !== source) source.recycle()
                 try {
-                    api.setImage(bitmap)
-                    val text = api.utF8Text.orEmpty().trim()
-                    val confidence = api.meanConfidence().coerceIn(0, 100)
-                    api.clear()
-                    OcrReading(rawText = text, confidence = confidence)
+                    model.recognize(crop)
                 } finally {
-                    bitmap.recycle()
+                    crop.recycle()
                 }
             }
         }
     }
+}
 
-    private fun obtainEngine(context: Context): TessBaseAPI {
-        engine?.let { return it }
-        val dataRoot = ensureModels(context)
-        val created = TessBaseAPI()
-        if (!created.init(dataRoot.absolutePath, LANGUAGES, TessBaseAPI.OEM_LSTM_ONLY)) {
-            created.recycle()
-            throw IOException("离线识别模型初始化失败")
-        }
-        created.setPageSegMode(TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
-        created.setVariable("preserve_interword_spaces", "1")
-        created.setVariable("user_defined_dpi", "300")
-        engine = created
-        return created
-    }
+private class PpOcrRecognizer(context: Context) {
+    private val environment = OrtEnvironment.getEnvironment()
+    private val session: OrtSession
+    private val vocabulary: List<String>
 
-    private fun ensureModels(context: Context): File {
-        val root = File(context.filesDir, "offline_ocr")
-        val tessdata = File(root, "tessdata")
-        if (!tessdata.exists() && !tessdata.mkdirs()) {
-            throw IOException("无法创建离线模型目录")
+    init {
+        val modelBytes = context.assets.open("ocr/ppocrv4_rec.onnx").use { it.readBytes() }
+        val options = OrtSession.SessionOptions()
+        val created = try {
+            environment.createSession(modelBytes, options)
+        } finally {
+            options.close()
         }
-        MODEL_FILES.forEach { (name, expectedSize) ->
-            val destination = File(tessdata, name)
-            if (destination.isFile && destination.length() == expectedSize) return@forEach
-            val temporary = File(tessdata, "$name.part")
-            try {
-                context.assets.open("tessdata/$name").use { input ->
-                    FileOutputStream(temporary).use { output ->
-                        input.copyTo(output, bufferSize = 64 * 1024)
-                    }
-                }
-                if (temporary.length() != expectedSize) {
-                    throw IOException("离线模型文件不完整：$name")
-                }
-                if (destination.exists()) destination.delete()
-                if (!temporary.renameTo(destination)) {
-                    throw IOException("无法安装离线模型：$name")
-                }
-            } catch (error: Throwable) {
-                temporary.delete()
-                throw error
+        val characterList = created.metadata.customMetadata["character"]
+            ?: run {
+                created.close()
+                throw IOException("离线识别模型缺少字符表")
             }
+        vocabulary = buildList {
+            add("blank")
+            addAll(characterList.split('\n'))
+            add(" ")
         }
-        return root
+        session = created
     }
 
-    private val MODEL_FILES = linkedMapOf(
-        "chi_sim.traineddata" to 2_469_156L,
-        "eng.traineddata" to 4_113_088L,
-    )
+    fun recognize(bitmap: Bitmap): OcrReading {
+        val resizedWidth = ceil(OfflineOcrEngine.INPUT_HEIGHT * bitmap.width.toDouble() / bitmap.height)
+            .toInt()
+            .coerceAtLeast(32)
+        // PP-OCR pads short lines to a minimum width of 320 with midpoint gray (0 after normalization).
+        val tensorWidth = maxOf(320, resizedWidth)
+        val scaled = Bitmap.createScaledBitmap(bitmap, resizedWidth, OfflineOcrEngine.INPUT_HEIGHT, true)
+        return try {
+            val pixels = IntArray(resizedWidth * OfflineOcrEngine.INPUT_HEIGHT)
+            scaled.getPixels(pixels, 0, resizedWidth, 0, 0, resizedWidth, OfflineOcrEngine.INPUT_HEIGHT)
+            val plane = tensorWidth * OfflineOcrEngine.INPUT_HEIGHT
+            val input = FloatArray(plane * 3)
+            pixels.forEachIndexed { index, color ->
+                val row = index / resizedWidth
+                val column = index % resizedWidth
+                val target = row * tensorWidth + column
+                // PaddleOCR training/inference consumes BGR channel order.
+                input[target] = ((color and 0xFF) / 127.5f) - 1f
+                input[plane + target] = (((color ushr 8) and 0xFF) / 127.5f) - 1f
+                input[plane * 2 + target] = (((color ushr 16) and 0xFF) / 127.5f) - 1f
+            }
+            val shape = longArrayOf(1, 3, OfflineOcrEngine.INPUT_HEIGHT.toLong(), tensorWidth.toLong())
+            OnnxTensor.createTensor(environment, FloatBuffer.wrap(input), shape).use { tensor ->
+                session.run(mapOf("x" to tensor)).use { outputs ->
+                    val output = outputs[0] as OnnxTensor
+                    @Suppress("UNCHECKED_CAST")
+                    val logits = output.value as Array<Array<FloatArray>>
+                    decode(logits[0])
+                }
+            }
+        } finally {
+            if (scaled !== bitmap) scaled.recycle()
+        }
+    }
+
+    private fun decode(logits: Array<FloatArray>): OcrReading {
+        val text = StringBuilder()
+        var previous = -1
+        var confidenceSum = 0f
+        var emitted = 0
+        for (row in logits) {
+            var bestIndex = 0
+            var bestProbability = row[0]
+            for (index in 1 until row.size) {
+                if (row[index] > bestProbability) {
+                    bestProbability = row[index]
+                    bestIndex = index
+                }
+            }
+            if (bestIndex != 0 && bestIndex != previous && bestIndex < vocabulary.size) {
+                text.append(vocabulary[bestIndex])
+                confidenceSum += bestProbability
+                emitted += 1
+            }
+            previous = bestIndex
+        }
+        val confidence = if (emitted == 0) 0 else ((confidenceSum / emitted) * 100f).roundToInt()
+        return OcrReading(
+            rawText = text.toString().trim(),
+            confidence = confidence.coerceIn(0, 100),
+        )
+    }
 }

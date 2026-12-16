@@ -1,5 +1,6 @@
 package com.parkingcarfinder.app
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,6 +48,7 @@ import com.parkingcarfinder.app.ui.RecordDetailScreen
 import com.parkingcarfinder.app.ui.RecordFormScreen
 import com.parkingcarfinder.app.ui.SettingsScreen
 import com.parkingcarfinder.app.ui.SignalYellow
+import com.parkingcarfinder.app.location.AmapNavigator
 import kotlinx.coroutines.launch
 
 private enum class RootTab(val label: String, val icon: ImageVector) {
@@ -75,11 +78,20 @@ fun ParkingApp(
     val storageBytes by viewModel.storageBytes.collectAsStateWithLifecycle()
     val rootSnackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(RootTab.HOME) }
     var destination by remember { mutableStateOf<Destination>(Destination.Root) }
 
     fun rootMessage(text: String) {
         scope.launch { rootSnackbar.showSnackbar(text) }
+    }
+
+    fun openInAmap(record: com.parkingcarfinder.app.data.ParkingRecord) {
+        val location = record.location ?: return
+        val label = if (record.title == "未填写位置") "我的停车位置" else "${record.title} 停车位置"
+        AmapNavigator.open(context, location, label).onFailure { error ->
+            Toast.makeText(context, error.message ?: "无法打开高德地图", Toast.LENGTH_LONG).show()
+        }
     }
 
     LaunchedEffect(openComposerSignal) {
@@ -156,6 +168,7 @@ fun ParkingApp(
                                 result.onFailure { rootMessage(it.message ?: "载入演示失败") }
                             }
                         },
+                        onOpenMap = { id -> state.record(id)?.let(::openInAmap) },
                     )
                     RootTab.HISTORY -> HistoryScreen(
                         state = state,
@@ -224,6 +237,7 @@ fun ParkingApp(
                         tab = RootTab.HOME
                         rootMessage("已找到车，照片仍保留在原到期日")
                     },
+                    onOpenMap = { openInAmap(record) },
                 )
             }
         }
