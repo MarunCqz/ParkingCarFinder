@@ -12,8 +12,8 @@ android {
     applicationId = "com.parkingcarfinder.app"
     minSdk = 29
     targetSdk = 36
-    versionCode = 9
-    versionName = "0.7.0-beta.1"
+    versionCode = 10
+    versionName = "0.7.0-beta.2"
     ndk {
       // Tesseract ships native libraries for four ABIs. Current Android phones are arm64;
       // keeping only this ABI avoids adding unused OCR engines to the direct APK.

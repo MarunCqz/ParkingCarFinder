@@ -1,5 +1,6 @@
 package com.parkingcarfinder.app.data
 
+import com.parkingcarfinder.app.location.Wgs84ToGcj02
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -87,6 +88,16 @@ class ParkingRulesTest {
     fun parkingText_acceptsAlternatingPaintedBayCodes() {
         assertEquals("B5J002", ParkingTextParser.candidates("#B5J002#").first().text)
         assertEquals("B6J029", ParkingTextParser.candidates("B6J029").first().text)
+    }
+
+    @Test
+    fun mapCoordinates_convertWgs84ToGcj02OnlyInsideChina() {
+        val (lat, lon) = Wgs84ToGcj02.convert(39.908823, 116.397470)
+        assertTrue(lat in 39.909..39.913)
+        assertTrue(lon in 116.402..116.406)
+        val outside = Wgs84ToGcj02.convert(35.6762, 139.6503)
+        assertEquals(35.6762, outside.first, 0.0)
+        assertEquals(139.6503, outside.second, 0.0)
     }
 
 }

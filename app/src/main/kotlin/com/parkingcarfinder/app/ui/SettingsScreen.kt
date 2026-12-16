@@ -369,7 +369,7 @@ fun SettingsScreen(
         }
         item {
             Text(
-                text = "泊记 · 0.7 Beta 1\n停车记录支持长按多选与批量删除，离线 OCR、定位找车和地图跳转均已保留。",
+                text = "泊记 · 0.7 Beta 2\n停车记录支持多选删除；高德地图找车优先直接唤起已安装的高德 APP。",
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
