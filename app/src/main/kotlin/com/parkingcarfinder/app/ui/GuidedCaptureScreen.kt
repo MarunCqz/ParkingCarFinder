@@ -3,6 +3,7 @@ package com.parkingcarfinder.app.ui
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -377,7 +378,8 @@ fun GuidedCaptureScreen(
                 recognizedSpot = candidates.first().text
             }
         }.onFailure { error ->
-            ocrMessage = error.message ?: "离线识别暂时不可用，可以手动填写车位号"
+            Log.e("GuidedCapture", "Offline OCR failed", error)
+            ocrMessage = "离线识别暂时不可用，可以重拍或在保存后手动填写车位号"
         }
         ocrBusy = false
     }

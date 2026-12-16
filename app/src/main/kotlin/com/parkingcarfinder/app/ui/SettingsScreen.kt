@@ -369,7 +369,7 @@ fun SettingsScreen(
         }
         item {
             Text(
-                text = "泊记 · 0.6 Beta 1\n离线识别地面车位号，自动记录停车位置，并可跳转高德地图找车。",
+                text = "泊记 · 0.6 Beta 2\n离线识别地面车位号，自动记录停车位置，并可跳转高德地图找车。",
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),

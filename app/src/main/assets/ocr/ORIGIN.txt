@@ -1,13 +1,17 @@
 PP-OCRv4 mobile recognition model
 =================================
 
-File: ppocrv4_rec.onnx
+File: ppocrv4_rec.ort
 Source: RapidOCR ONNX Runtime Python package 1.4.4
         https://pypi.org/project/rapidocr-onnxruntime/1.4.4/
 Upstream model family: PaddleOCR PP-OCRv4
 License: Apache License 2.0
-Bytes: 10,857,958
-SHA-256: 48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b
+Bytes: 10,988,328
+SHA-256: bc08a61f8c95f96ec06ffc3345af5f2d1f43893b1c49335618c4852fb8744692
+
+Converted offline from the source ONNX model with ONNX Runtime's
+convert_onnx_models_to_ort tool (Fixed optimizations, arm target). The mobile
+runtime loads the ORT format directly.
 
 The model includes its character dictionary in ONNX metadata. Only the
 recognition model is bundled; the guided target band replaces the separate

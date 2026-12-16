@@ -74,7 +74,7 @@ private class PpOcrRecognizer(context: Context) {
     private val vocabulary: List<String>
 
     init {
-        val modelBytes = context.assets.open("ocr/ppocrv4_rec.onnx").use { it.readBytes() }
+        val modelBytes = context.assets.open("ocr/ppocrv4_rec.ort").use { it.readBytes() }
         val options = OrtSession.SessionOptions()
         val created = try {
             environment.createSession(modelBytes, options)
