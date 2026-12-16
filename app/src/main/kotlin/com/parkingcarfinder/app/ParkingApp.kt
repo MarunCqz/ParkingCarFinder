@@ -1,7 +1,10 @@
 package com.parkingcarfinder.app
 
+import android.Manifest
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +52,7 @@ import com.parkingcarfinder.app.ui.RecordFormScreen
 import com.parkingcarfinder.app.ui.SettingsScreen
 import com.parkingcarfinder.app.ui.SignalYellow
 import com.parkingcarfinder.app.location.AmapNavigator
+import com.parkingcarfinder.app.location.ParkingLocationProvider
 import kotlinx.coroutines.launch
 
 private enum class RootTab(val label: String, val icon: ImageVector) {
@@ -81,16 +85,73 @@ fun ParkingApp(
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(RootTab.HOME) }
     var destination by remember { mutableStateOf<Destination>(Destination.Root) }
+    var mapPermissionRecordId by remember { mutableStateOf<String?>(null) }
 
     fun rootMessage(text: String) {
         scope.launch { rootSnackbar.showSnackbar(text) }
     }
 
-    fun openInAmap(record: com.parkingcarfinder.app.data.ParkingRecord) {
-        val location = record.location ?: return
-        val label = if (record.title == "未填写位置") "我的停车位置" else "${record.title} 停车位置"
+    fun mapLabel(record: com.parkingcarfinder.app.data.ParkingRecord): String =
+        if (record.title == "未填写位置") "我的停车位置" else "${record.title} 停车位置"
+
+    fun openLocationInAmap(label: String, location: com.parkingcarfinder.app.data.ParkingLocation) {
         AmapNavigator.open(context, location, label).onFailure { error ->
             Toast.makeText(context, error.message ?: "无法打开高德地图", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun locateAndOpenMap(recordId: String) {
+        val record = state.record(recordId) ?: return
+        val label = mapLabel(record)
+        Toast.makeText(context, "正在获取新的停车位置…", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            ParkingLocationProvider.currentLocation(context)
+                .onSuccess { location ->
+                    viewModel.updateRecordLocation(recordId, location) { saved ->
+                        saved.onSuccess { openLocationInAmap(label, location) }
+                        saved.onFailure {
+                            Toast.makeText(context, "定位成功，但保存坐标失败，请重试", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+                .onFailure { error ->
+                    Toast.makeText(
+                        context,
+                        error.message ?: "暂时没有新的定位结果，请稍后重试",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+        }
+    }
+
+    val mapLocationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { grants ->
+        val recordId = mapPermissionRecordId
+        mapPermissionRecordId = null
+        val allowed = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (recordId != null && allowed) {
+            locateAndOpenMap(recordId)
+        } else {
+            Toast.makeText(context, "需要定位权限才能查找停车位置", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun locateFromMap(record: com.parkingcarfinder.app.data.ParkingRecord) {
+        val location = record.location
+        if (location != null) {
+            openLocationInAmap(mapLabel(record), location)
+        } else if (ParkingLocationProvider.hasPermission(context)) {
+            locateAndOpenMap(record.id)
+        } else {
+            mapPermissionRecordId = record.id
+            mapLocationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
         }
     }
 
@@ -168,11 +229,12 @@ fun ParkingApp(
                                 result.onFailure { rootMessage(it.message ?: "载入演示失败") }
                             }
                         },
-                        onOpenMap = { id -> state.record(id)?.let(::openInAmap) },
+                        onOpenMap = { id -> state.record(id)?.let(::locateFromMap) },
                     )
                     RootTab.HISTORY -> HistoryScreen(
                         state = state,
                         modifier = Modifier.padding(padding),
+                        deleting = saving,
                         onOpenRecord = { destination = Destination.Detail(it) },
                         onLoadDemo = {
                             viewModel.loadDemoRecord { result ->
@@ -183,6 +245,10 @@ fun ParkingApp(
                                 result.onFailure { rootMessage(it.message ?: "载入演示失败") }
                             }
                         },
+                        onDeleteRecords = { ids, callback ->
+                            viewModel.deleteRecords(ids, callback)
+                        },
+                        onMessage = { rootMessage(it) },
                     )
                     RootTab.SETTINGS -> SettingsScreen(
                         state = state,
@@ -237,7 +303,7 @@ fun ParkingApp(
                         tab = RootTab.HOME
                         rootMessage("已找到车，照片仍保留在原到期日")
                     },
-                    onOpenMap = { openInAmap(record) },
+                    onOpenMap = { locateFromMap(record) },
                 )
             }
         }

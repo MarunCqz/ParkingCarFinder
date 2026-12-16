@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.parkingcarfinder.app.data.CleanupWorker
 import com.parkingcarfinder.app.data.ParkingRecord
+import com.parkingcarfinder.app.data.ParkingLocation
 import com.parkingcarfinder.app.data.ParkingRepository
 import com.parkingcarfinder.app.data.ParkingRules
 import com.parkingcarfinder.app.data.RecordDraft
@@ -95,8 +96,23 @@ class ParkingViewModel(application: Application) : AndroidViewModel(application)
         runOperation(onResult) { repository.extendRecord(recordId, days) }
     }
 
+    fun updateRecordLocation(
+        recordId: String,
+        location: ParkingLocation,
+        onResult: (Result<Unit>) -> Unit,
+    ) {
+        runOperation(onResult) { repository.updateRecordLocation(recordId, location) }
+    }
+
     fun deleteRecord(recordId: String, onResult: (Result<Unit>) -> Unit) {
         runOperation(onResult) { repository.deleteRecord(recordId) }
+    }
+
+    fun deleteRecords(
+        recordIds: Set<String>,
+        onResult: (Result<List<String>>) -> Unit,
+    ) {
+        runOperation(onResult) { repository.deleteRecords(recordIds) }
     }
 
     fun exportPhoto(path: String, onResult: (Result<String>) -> Unit) {

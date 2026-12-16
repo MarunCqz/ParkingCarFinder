@@ -312,20 +312,21 @@ private fun CurrentParkingCard(
                 trackColor = Mist,
             )
             Spacer(Modifier.height(20.dp))
-            if (record.location != null) {
-                OutlinedButton(
-                    onClick = onOpenMap,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.5.dp, Pine),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Pine),
-                ) {
-                    Icon(Icons.Rounded.Place, null)
-                    Spacer(Modifier.size(8.dp))
-                    Text("用高德地图找车", fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onOpenMap,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.5.dp, Pine),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Pine),
+            ) {
+                Icon(Icons.Rounded.Place, null)
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    if (record.location != null) "用高德地图找车" else "定位停车点并用高德找车",
+                    fontWeight = FontWeight.Bold,
+                )
             }
+            Spacer(Modifier.height(10.dp))
             Button(
                 onClick = onMarkFound,
                 modifier = Modifier.fillMaxWidth().height(54.dp),

@@ -145,6 +145,20 @@ class ParkingRepository(private val context: Context) {
         dao.updateExpiry(recordId, ParkingRules.extensionFrom(now, days))
     }
 
+    suspend fun updateRecordLocation(
+        recordId: String,
+        location: ParkingLocation,
+    ) = withContext(Dispatchers.IO) {
+        if (dao.getRecord(recordId) == null) throw IOException("这条停车记录已不存在")
+        dao.updateLocation(
+            recordId = recordId,
+            latitude = location.latitude,
+            longitude = location.longitude,
+            accuracy = location.accuracyMeters,
+            capturedAt = location.capturedAt,
+        )
+    }
+
     suspend fun deleteRecord(recordId: String) = withContext(Dispatchers.IO) {
         dao.getRecord(recordId) ?: return@withContext
         val directory = recordDirectory(recordId)
@@ -153,6 +167,24 @@ class ParkingRepository(private val context: Context) {
         }
         dao.deleteRecord(recordId)
     }
+
+    /**
+     * Deletes records one by one so one damaged file cannot block removal of the
+     * other selected entries. Returns the IDs that were actually removed.
+     */
+    suspend fun deleteRecords(recordIds: Collection<String>): List<String> =
+        withContext(Dispatchers.IO) {
+            val deleted = mutableListOf<String>()
+            recordIds.distinct().forEach { recordId ->
+                try {
+                    deleteRecord(recordId)
+                    deleted += recordId
+                } catch (_: Throwable) {
+                    // Keep failed records so the user can retry or inspect them.
+                }
+            }
+            deleted
+        }
 
     suspend fun cleanupExpired(now: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
         val expired = dao.getExpired(now)

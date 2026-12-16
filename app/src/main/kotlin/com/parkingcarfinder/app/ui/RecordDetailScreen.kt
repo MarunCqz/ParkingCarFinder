@@ -273,11 +273,18 @@ fun RecordDetailScreen(
                     if (record.nearby.isNotBlank()) {
                         InfoRow(Icons.Rounded.LocationOn, "附近标识", record.nearby)
                     }
-                    record.location?.let { location ->
+                    val location = record.location
+                    if (location != null) {
                         InfoRow(
                             Icons.Rounded.LocationOn,
                             "停车位置",
                             "已自动定位，误差约 ±${location.accuracyMeters.toInt().coerceAtLeast(1)} 米",
+                        )
+                    } else {
+                        InfoRow(
+                            Icons.Rounded.LocationOn,
+                            "停车位置",
+                            "还没有保存坐标，可点击下方按钮重新定位",
                         )
                     }
                     if (record.floor.isBlank() && record.zone.isBlank() &&
@@ -348,22 +355,23 @@ fun RecordDetailScreen(
             }
             Spacer(Modifier.height(18.dp))
 
-            if (record.location != null) {
-                Button(
-                    onClick = onOpenMap,
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Pine,
-                        contentColor = Color.White,
-                    ),
-                ) {
-                    Icon(Icons.Rounded.LocationOn, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("在高德地图中找车", fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.height(10.dp))
+            Button(
+                onClick = onOpenMap,
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Pine,
+                    contentColor = Color.White,
+                ),
+            ) {
+                Icon(Icons.Rounded.LocationOn, null)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (record.location != null) "在高德地图中找车" else "重新定位并在高德地图找车",
+                    fontWeight = FontWeight.Bold,
+                )
             }
+            Spacer(Modifier.height(10.dp))
 
             if (selected != null) {
                 OutlinedButton(

@@ -7,10 +7,14 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.CancellationSignal
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.parkingcarfinder.app.data.ParkingLocation
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -38,23 +42,49 @@ object ParkingLocationProvider {
                 ) == PackageManager.PERMISSION_GRANTED
                 if (!fineGranted && !coarseGranted) throw SecurityException("缺少定位权限")
                 val manager = context.getSystemService(LocationManager::class.java)
-                val providers = listOf(
+                val now = System.currentTimeMillis()
+                val allProviders = listOf(
                     LocationManager.GPS_PROVIDER,
                     LocationManager.NETWORK_PROVIDER,
                     LocationManager.PASSIVE_PROVIDER,
                 )
-                val lastKnown = providers.mapNotNull { provider ->
+                val enabledProviders = allProviders
+                    .filter { it != LocationManager.PASSIVE_PROVIDER && manager.isProviderEnabled(it) }
+                val lastKnown = allProviders.mapNotNull { provider ->
                     runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+                }.filter { isFresh(it, now) }
+
+                // GPS can stall indoors. Request enabled providers together and use the
+                // first fresh fix; a stale cached coordinate is worse than no coordinate.
+                val current = if (enabledProviders.isEmpty()) {
+                    null
+                } else {
+                    coroutineScope {
+                        val results = Channel<Location?>(enabledProviders.size)
+                        val jobs = enabledProviders.map { provider ->
+                            launch {
+                                results.send(requestCurrent(context, manager, provider))
+                            }
+                        }
+                        var found: Location? = null
+                        val deadline = SystemClock.elapsedRealtime() + 10_000L
+                        for (index in jobs.indices) {
+                            val remaining = deadline - SystemClock.elapsedRealtime()
+                            if (remaining <= 0L) break
+                            val candidate = withTimeoutOrNull(remaining) { results.receive() }
+                            if (candidate != null && isFresh(candidate, now)) {
+                                found = candidate
+                                break
+                            }
+                        }
+                        jobs.forEach { it.cancel() }
+                        jobs.forEach { it.join() }
+                        found
+                    }
                 }
-                val provider = when {
-                    manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-                    manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-                    else -> null
-                }
-                val current = provider?.let { requestCurrent(context, manager, it) }
                 val location = current ?: lastKnown.maxByOrNull { it.time }
                 if (location == null) {
-                    throw IOException("暂时没有可用的定位结果")
+                    throw IOException("暂时没有新的定位结果，请到窗边或地面后重试")
                 }
                 ParkingLocation(
                     latitude = location.latitude,
@@ -64,6 +94,11 @@ object ParkingLocationProvider {
                 )
             }
         }
+
+    private fun isFresh(location: Location, now: Long): Boolean {
+        val age = now - location.time
+        return age in -60_000L..600_000L
+    }
 
     @SuppressLint("MissingPermission")
     private suspend fun requestCurrent(

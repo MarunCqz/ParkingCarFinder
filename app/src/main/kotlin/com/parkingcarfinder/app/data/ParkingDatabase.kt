@@ -64,6 +64,22 @@ interface ParkingDao {
     @Query("UPDATE parking_records SET expiresAt = :expiresAt WHERE id = :recordId")
     suspend fun updateExpiry(recordId: String, expiresAt: Long)
 
+    @Query(
+        """
+        UPDATE parking_records
+        SET latitude = :latitude, longitude = :longitude,
+            locationAccuracy = :accuracy, locationCapturedAt = :capturedAt
+        WHERE id = :recordId
+        """,
+    )
+    suspend fun updateLocation(
+        recordId: String,
+        latitude: Double,
+        longitude: Double,
+        accuracy: Float,
+        capturedAt: Long,
+    )
+
     @Query("DELETE FROM parking_photos WHERE recordId = :recordId")
     suspend fun deletePhotosFor(recordId: String)
 
