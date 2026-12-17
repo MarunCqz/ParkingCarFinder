@@ -1,6 +1,7 @@
 package com.parkingcarfinder.app.data
 
 import com.parkingcarfinder.app.location.Wgs84ToGcj02
+import com.parkingcarfinder.app.location.FrequentPlaceRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -98,6 +99,16 @@ class ParkingRulesTest {
         val outside = Wgs84ToGcj02.convert(35.6762, 139.6503)
         assertEquals(35.6762, outside.first, 0.0)
         assertEquals(139.6503, outside.second, 0.0)
+    }
+
+    @Test
+    fun frequentPlaces_suppressWithinOneKilometreOnly() {
+        val home = SavedPlace(39.900000, 116.400000)
+        val nearHome = ParkingLocation(39.905000, 116.400000, 20f, 1L)
+        val farAway = ParkingLocation(39.920000, 116.400000, 20f, 1L)
+        assertEquals(FrequentPlaceKind.HOME, FrequentPlaceRules.matchingPlace(nearHome, home, null))
+        assertEquals(null, FrequentPlaceRules.matchingPlace(farAway, home, null))
+        assertTrue(FrequentPlaceRules.distanceMeters(39.9, 116.4, 39.905, 116.4) in 500.0..600.0)
     }
 
 }

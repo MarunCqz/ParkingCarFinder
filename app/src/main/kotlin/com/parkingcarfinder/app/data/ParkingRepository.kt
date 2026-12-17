@@ -6,7 +6,10 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +31,13 @@ class ParkingRepository(private val context: Context) {
     private object PreferenceKeys {
         val retentionDays = intPreferencesKey("retention_days")
         val initialized = booleanPreferencesKey("initialized")
+        val vehicleAddress = stringPreferencesKey("vehicle_address")
+        val vehicleName = stringPreferencesKey("vehicle_name")
+        val homeLatitude = doublePreferencesKey("home_latitude")
+        val homeLongitude = doublePreferencesKey("home_longitude")
+        val companyLatitude = doublePreferencesKey("company_latitude")
+        val companyLongitude = doublePreferencesKey("company_longitude")
+        val lastDisconnectAt = longPreferencesKey("last_disconnect_at")
     }
 
     val records: Flow<List<ParkingRecord>> =
@@ -44,6 +54,25 @@ class ParkingRepository(private val context: Context) {
                         ?.takeIf { it in ParkingRules.retentionOptions }
                         ?: 7,
                     initialized = values[PreferenceKeys.initialized] ?: false,
+                    vehicleAddress = values[PreferenceKeys.vehicleAddress],
+                    vehicleName = values[PreferenceKeys.vehicleName],
+                    home = if (values[PreferenceKeys.homeLatitude] != null && values[PreferenceKeys.homeLongitude] != null) {
+                        SavedPlace(
+                            latitude = values[PreferenceKeys.homeLatitude]!!,
+                            longitude = values[PreferenceKeys.homeLongitude]!!,
+                        )
+                    } else {
+                        null
+                    },
+                    company = if (values[PreferenceKeys.companyLatitude] != null && values[PreferenceKeys.companyLongitude] != null) {
+                        SavedPlace(
+                            latitude = values[PreferenceKeys.companyLatitude]!!,
+                            longitude = values[PreferenceKeys.companyLongitude]!!,
+                        )
+                    } else {
+                        null
+                    },
+                    lastDisconnectAt = values[PreferenceKeys.lastDisconnectAt] ?: 0L,
                 )
             }
 
@@ -207,6 +236,55 @@ class ParkingRepository(private val context: Context) {
         require(days in ParkingRules.retentionOptions)
         context.parkingDataStore.edit { values ->
             values[PreferenceKeys.retentionDays] = days
+        }
+    }
+
+    suspend fun selectVehicle(address: String, name: String) {
+        context.parkingDataStore.edit { values ->
+            values[PreferenceKeys.vehicleAddress] = address
+            values[PreferenceKeys.vehicleName] = name
+        }
+    }
+
+    suspend fun clearVehicle() {
+        context.parkingDataStore.edit { values ->
+            values.remove(PreferenceKeys.vehicleAddress)
+            values.remove(PreferenceKeys.vehicleName)
+        }
+    }
+
+    suspend fun saveFrequentPlace(kind: FrequentPlaceKind, location: ParkingLocation) {
+        context.parkingDataStore.edit { values ->
+            val latKey = if (kind == FrequentPlaceKind.HOME) {
+                PreferenceKeys.homeLatitude
+            } else {
+                PreferenceKeys.companyLatitude
+            }
+            val lonKey = if (kind == FrequentPlaceKind.HOME) {
+                PreferenceKeys.homeLongitude
+            } else {
+                PreferenceKeys.companyLongitude
+            }
+            values[latKey] = location.latitude
+            values[lonKey] = location.longitude
+        }
+    }
+
+    suspend fun clearFrequentPlace(kind: FrequentPlaceKind) {
+        context.parkingDataStore.edit { values ->
+            if (kind == FrequentPlaceKind.HOME) {
+                values.remove(PreferenceKeys.homeLatitude)
+                values.remove(PreferenceKeys.homeLongitude)
+            } else {
+                values.remove(PreferenceKeys.companyLatitude)
+                values.remove(PreferenceKeys.companyLongitude)
+            }
+        }
+    }
+
+    suspend fun setLastDisconnectAt(timestamp: Long) {
+        context.parkingDataStore.edit { values ->
+            values[PreferenceKeys.lastDisconnectAt] = timestamp
         }
     }
 

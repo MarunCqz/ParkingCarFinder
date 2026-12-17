@@ -14,17 +14,17 @@ import androidx.core.content.ContextCompat
 
 object ReminderNotifications {
     const val EXTRA_OPEN_NEW_RECORD = "open_new_record"
-    private const val CHANNEL_ID = "parking_reminder_demo"
+    private const val CHANNEL_ID = "parking_reminder_v2"
     private const val REMINDER_ID = 2108
 
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "停车提醒演示",
+            "停车提醒",
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "用于演示车辆蓝牙断开后可能响起的停车记录提醒"
+            description = "绑定的车载蓝牙断开后提醒记录车位"
             enableVibration(true)
         }
         manager.createNotificationChannel(channel)
@@ -38,6 +38,19 @@ object ReminderNotifications {
     }
 
     fun showSimulatedDisconnect(context: Context): Boolean {
+        return showDisconnect(context, "点一下，拍下车位号和附近标识", simulated = true)
+    }
+
+    fun showRealDisconnect(context: Context, vehicleName: String): Boolean {
+        val detail = if (vehicleName.isBlank()) "点一下，拍下车位号和附近标识" else "已断开 $vehicleName，点一下记录车位"
+        return showDisconnect(context, detail, simulated = false)
+    }
+
+    private fun showDisconnect(
+        context: Context,
+        contentText: String,
+        simulated: Boolean,
+    ): Boolean {
         if (!canPost(context)) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -47,7 +60,11 @@ object ReminderNotifications {
         }
         ensureChannel(context)
         val intent = Intent(context, MainActivity::class.java).apply {
-            action = "com.parkingcarfinder.app.SIMULATED_REMINDER"
+            action = if (simulated) {
+                "com.parkingcarfinder.app.SIMULATED_REMINDER"
+            } else {
+                "com.parkingcarfinder.app.BLUETOOTH_REMINDER"
+            }
             putExtra(EXTRA_OPEN_NEW_RECORD, true)
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -60,7 +77,7 @@ object ReminderNotifications {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_parking_notification)
             .setContentTitle("可能刚刚停车？")
-            .setContentText("点一下，拍下车位号和附近标识")
+            .setContentText(contentText)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
@@ -72,5 +89,9 @@ object ReminderNotifications {
         } catch (_: SecurityException) {
             false
         }
+    }
+
+    fun cancelReminder(context: Context) {
+        NotificationManagerCompat.from(context).cancel(REMINDER_ID)
     }
 }

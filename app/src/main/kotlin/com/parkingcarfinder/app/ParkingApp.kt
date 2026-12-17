@@ -259,6 +259,16 @@ fun ParkingApp(
                         onSetRetention = { days, callback -> viewModel.setRetentionDays(days, callback) },
                         onCleanup = { callback -> viewModel.cleanupNow(callback) },
                         onLoadDemo = { callback -> viewModel.loadDemoRecord(callback) },
+                        onSelectVehicle = { address, name, callback ->
+                            viewModel.selectVehicle(address, name, callback)
+                        },
+                        onClearVehicle = { callback -> viewModel.clearVehicle(callback) },
+                        onSaveFrequentPlace = { kind, location, callback ->
+                            viewModel.saveFrequentPlace(kind, location, callback)
+                        },
+                        onClearFrequentPlace = { kind, callback ->
+                            viewModel.clearFrequentPlace(kind, callback)
+                        },
                     )
                 }
             }

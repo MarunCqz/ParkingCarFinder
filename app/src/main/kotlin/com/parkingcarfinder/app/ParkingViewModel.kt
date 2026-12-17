@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.parkingcarfinder.app.data.CleanupWorker
 import com.parkingcarfinder.app.data.ParkingRecord
 import com.parkingcarfinder.app.data.ParkingLocation
+import com.parkingcarfinder.app.data.SavedPlace
+import com.parkingcarfinder.app.data.FrequentPlaceKind
 import com.parkingcarfinder.app.data.ParkingRepository
 import com.parkingcarfinder.app.data.ParkingRules
 import com.parkingcarfinder.app.data.RecordDraft
@@ -25,6 +27,10 @@ data class ParkingUiState(
     val retentionDays: Int = 7,
     val now: Long = System.currentTimeMillis(),
     val fatalError: String? = null,
+    val vehicleAddress: String? = null,
+    val vehicleName: String? = null,
+    val home: SavedPlace? = null,
+    val company: SavedPlace? = null,
 ) {
     val currentRecord: ParkingRecord?
         get() = records.firstOrNull { it.status.name == "CURRENT" }
@@ -59,6 +65,10 @@ class ParkingViewModel(application: Application) : AndroidViewModel(application)
             retentionDays = preferences.retentionDays,
             now = now,
             fatalError = error,
+            vehicleAddress = preferences.vehicleAddress,
+            vehicleName = preferences.vehicleName,
+            home = preferences.home,
+            company = preferences.company,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -125,6 +135,26 @@ class ParkingViewModel(application: Application) : AndroidViewModel(application)
 
     fun setRetentionDays(days: Int, onResult: (Result<Unit>) -> Unit = {}) {
         runOperation(onResult) { repository.setRetentionDays(days) }
+    }
+
+    fun selectVehicle(address: String, name: String, onResult: (Result<Unit>) -> Unit) {
+        runOperation(onResult) { repository.selectVehicle(address, name) }
+    }
+
+    fun clearVehicle(onResult: (Result<Unit>) -> Unit) {
+        runOperation(onResult) { repository.clearVehicle() }
+    }
+
+    fun saveFrequentPlace(
+        kind: FrequentPlaceKind,
+        location: ParkingLocation,
+        onResult: (Result<Unit>) -> Unit,
+    ) {
+        runOperation(onResult) { repository.saveFrequentPlace(kind, location) }
+    }
+
+    fun clearFrequentPlace(kind: FrequentPlaceKind, onResult: (Result<Unit>) -> Unit) {
+        runOperation(onResult) { repository.clearFrequentPlace(kind) }
     }
 
     fun cleanupNow(onResult: (Result<Int>) -> Unit) {

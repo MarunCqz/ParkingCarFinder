@@ -74,6 +74,16 @@ data class ParkingLocation(
     val capturedAt: Long,
 )
 
+data class SavedPlace(
+    val latitude: Double,
+    val longitude: Double,
+)
+
+enum class FrequentPlaceKind(val label: String) {
+    HOME("家"),
+    COMPANY("公司"),
+}
+
 data class ParkingRecord(
     val id: String,
     val createdAt: Long,
@@ -121,6 +131,11 @@ data class RecordDraft(
 data class AppPreferences(
     val retentionDays: Int = 7,
     val initialized: Boolean = false,
+    val vehicleAddress: String? = null,
+    val vehicleName: String? = null,
+    val home: SavedPlace? = null,
+    val company: SavedPlace? = null,
+    val lastDisconnectAt: Long = 0L,
 )
 
 object ParkingRules {
