@@ -369,7 +369,7 @@ fun SettingsScreen(
         }
         item {
             Text(
-                text = "泊记 · 0.7 Beta 2\n停车记录支持多选删除；高德地图找车优先直接唤起已安装的高德 APP。",
+                text = "泊记 · 0.7 Beta 3\n扩大地面车位号取景区，并优先识别最下面一行，减少车牌文字干扰。",
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),

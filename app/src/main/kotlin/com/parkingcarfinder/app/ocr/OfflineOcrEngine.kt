@@ -6,6 +6,7 @@ import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.graphics.Bitmap
 import com.parkingcarfinder.app.media.PhotoFiles
+import com.parkingcarfinder.app.data.ParkingTextParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -31,10 +32,19 @@ object OfflineOcrEngine {
     const val INPUT_HEIGHT = 48
 
     // Keep these values in sync with CameraReadingOverlay's target rectangle.
-    const val ROI_LEFT = 0.10f
-    const val ROI_TOP = 0.74f
-    const val ROI_RIGHT = 0.90f
-    const val ROI_BOTTOM = 0.90f
+    const val ROI_LEFT = 0.06f
+    const val ROI_TOP = 0.68f
+    const val ROI_RIGHT = 0.94f
+    const val ROI_BOTTOM = 0.93f
+
+    // Scan from the floor upward. The bottom line wins whenever it contains a
+    // valid parking label, so a higher licence plate or body decal is ignored.
+    private data class TextLane(val top: Float, val bottom: Float)
+    private val TEXT_LANES = listOf(
+        TextLane(top = 0.76f, bottom = 0.93f),
+        TextLane(top = 0.70f, bottom = 0.88f),
+        TextLane(top = 0.68f, bottom = 0.83f),
+    )
 
     private val lock = Mutex()
 
@@ -52,16 +62,30 @@ object OfflineOcrEngine {
                 }
                 val source = PhotoFiles.loadOrientedBitmap(imagePath, maxDimension = 2400)
                     ?: throw IOException("无法读取这张照片")
-                val left = (source.width * ROI_LEFT).roundToInt().coerceIn(0, source.width - 1)
-                val top = (source.height * ROI_TOP).roundToInt().coerceIn(0, source.height - 1)
-                val right = (source.width * ROI_RIGHT).roundToInt().coerceIn(left + 1, source.width)
-                val bottom = (source.height * ROI_BOTTOM).roundToInt().coerceIn(top + 1, source.height)
-                val crop = Bitmap.createBitmap(source, left, top, right - left, bottom - top)
-                if (crop !== source) source.recycle()
                 try {
-                    model.recognize(crop)
+                    var fallback = OcrReading(rawText = "", confidence = 0)
+                    var chosen: OcrReading? = null
+                    for (lane in TEXT_LANES) {
+                        val left = (source.width * ROI_LEFT).roundToInt().coerceIn(0, source.width - 1)
+                        val top = (source.height * lane.top).roundToInt().coerceIn(0, source.height - 1)
+                        val right = (source.width * ROI_RIGHT).roundToInt().coerceIn(left + 1, source.width)
+                        val bottom = (source.height * lane.bottom).roundToInt().coerceIn(top + 1, source.height)
+                        val crop = Bitmap.createBitmap(source, left, top, right - left, bottom - top)
+                        val reading = try {
+                            model.recognize(crop)
+                        } finally {
+                            crop.recycle()
+                        }
+                        if (reading.confidence > fallback.confidence) fallback = reading
+                        val hasParkingCandidate = ParkingTextParser.candidates(reading.rawText).isNotEmpty()
+                        if (hasParkingCandidate && reading.confidence >= 45) {
+                            chosen = reading
+                            break
+                        }
+                    }
+                    chosen ?: fallback
                 } finally {
-                    crop.recycle()
+                    source.recycle()
                 }
             }
         }

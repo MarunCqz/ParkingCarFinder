@@ -1211,7 +1211,7 @@ private fun ParkingBayReadingOverlay(stage: GuidedStage) {
             StatusPill(text = stage.badge, background = SignalYellow, icon = stage.icon)
             Spacer(Modifier.height(7.dp))
             Text(
-                text = "先让整车进入虚线车形，再把地面车位号完整放进下方黄色框",
+                text = "把地面车位号完整放进下方黄色框；拍到多行文字时只识别最下面一行",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White,
                 textAlign = TextAlign.Center,
@@ -1224,7 +1224,7 @@ private fun ParkingBayReadingOverlay(stage: GuidedStage) {
             foreground = Ink,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = maxHeight * 0.265f),
+                .padding(bottom = maxHeight * 0.325f),
         )
     }
 }
